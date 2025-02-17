@@ -107,7 +107,7 @@ app.get('/auth/linkedin/callback', async (req, res) => {
   });
   // Redirect to frontend with token
   res.redirect(
-    `https://nextjs-six-tawny-53.vercel.app/auth/linkedin/callback?token=${token}&user=${user._id}`
+    `https://bimrelyfrontend.vercel.app/auth/linkedin/callback?token=${token}&user=${user._id}`
   );
   } catch (error) {
     console.error('Error during authentication:', error);
@@ -212,7 +212,7 @@ app.get(
 
       // Redirect to your frontend with token
       res.redirect(
-        `https://nextjs-six-tawny-53.vercel.app/auth/google/callback?token=${token}&user=${user._id}`
+        `https://bimrelyfrontend.vercel.app/auth/google/callback?token=${token}&user=${user._id}`
       );
     } catch (error) {
       console.error('LinkedIn callback error:', error);
