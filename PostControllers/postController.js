@@ -45,7 +45,7 @@ const pusher = new Pusher({
 
 // OpenAI Configuration
 const config = new Configuration({
-  apiKey: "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"
+  apiKey: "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"
 });
 
 const openai = new OpenAIApi(config);
