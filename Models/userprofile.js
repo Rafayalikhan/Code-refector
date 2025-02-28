@@ -17,6 +17,21 @@ const filesSchema = new Schema({
 
 
 
+const experienceSchema = new mongoose.Schema({
+  company: { type: String, required: true },
+  position: { type: String, required: true },
+  startDate: { type: Date, required: true }, // Ensure this is a Date
+  endDate: { type: Date, required: true },   // Ensure this is a Date
+});
+
+const educationSchema = new mongoose.Schema({
+  institution: { type: String, required: true },
+  degree: { type: String, required: true },
+  startDate: { type: Date, required: true }, // Ensure this is a Date
+  endDate: { type: Date, required: true },   // Ensure this is a Date
+});
+
+
 
 
 
@@ -29,19 +44,23 @@ const ProfileSchema = new Schema ({
         designation: String,
         company: String,
         location: String,
-        experience: [{
-            title: String,
-            // company: String,
-            startDate: Date,
-            endDate: Date
-        }],
-        education: [{
-            title: String,
-            // degree: String,
-            // school: String,
-            startDate: Date,
-            endDate: Date
-        }],
+
+
+        experience: [experienceSchema],
+        education: [educationSchema],
+        // experience: [{
+        //     title: String,
+        //     // company: String,
+        //     startDate: Date,
+        //     endDate: Date
+        // }],
+        // education: [{
+        //     title: String,
+        //     // degree: String,
+        //     // school: String,
+        //     startDate: Date,
+        //     endDate: Date
+        // }],
 
         sharedJobs: [{
           type: mongoose.Schema.Types.ObjectId,
