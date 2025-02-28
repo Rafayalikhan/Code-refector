@@ -396,68 +396,116 @@ await profile.save();
 //     res.status(500).json({ message: 'Error updating user profile', error });
 //   }
 // };
-
 export const editUserProfile = async (req, res) => {
   try {
     const { firstName, lastName, designation, company, location, experience, education } = req.body;
     const { profileId } = req.params;
     const userId = req.userId;
 
- 
+    // Ensure experience and education are valid
+    const updatedExperience = experience.map(exp => ({
+      ...exp,
+      startDate: new Date(exp.startDate), // Ensure startDate is a Date
+      endDate: new Date(exp.endDate),     // Ensure endDate is a Date
+    }));
 
-    console.log(req.body);
-    // Check if experience and education arrays exist, if not, assign empty arrays
-    const updatedExperience = experience ? experience.map(exp => ({ ...exp, startDate: new Date(exp.startDate), endDate: new Date(exp.endDate) })) : [];
-    const updatedEducation = education ? education.map(edu => ({ ...edu, startDate: new Date(edu.startDate), endDate: new Date(edu.endDate) })) : [];
+    const updatedEducation = education.map(edu => ({
+      ...edu,
+      startDate: new Date(edu.startDate), // Ensure startDate is a Date
+      endDate: new Date(edu.endDate),     // Ensure endDate is a Date
+    }));
 
-    const updatedProfile = await Profile.findByIdAndUpdate(profileId, {
-      firstName,
-      lastName,
-      designation,
-      company,
-      location,
-      experience: updatedExperience,
-      education: updatedEducation
-    }, { new: true });
+    const updatedProfile = await Profile.findByIdAndUpdate(
+      profileId,
+      {
+        firstName,
+        lastName,
+        designation,
+        company,
+        location,
+        experience: updatedExperience,
+        education: updatedEducation,
+      },
+      { new: true }
+    );
 
-
-
-
-
-    const updateUser = await User.findByIdAndUpdate(userId, {
-      firstName,
-      lastName,
-     
-    }, { new: true });
-    
-    // await Article.updateMany({ userId }, { $set: { firstName, lastName, 'likedBy.$[elem].firstName': firstName, 'likedBy.$[elem].lastName': lastName } }, { arrayFilters: [{ "elem.userId": userId }] });
-    // await Article.updateMany({ 'likedBy.userId': userId }, { $set: { 'likedBy.$.firstName': firstName, 'likedBy.$.lastName': lastName } });
-    // await Article.updateMany({ userId }, { $set: { firstName, lastName } });
-    // // await Article.updateMany({ 'comments.userId': userId }, { $set: { 'comments.$.firstName': firstName, 'comments.$.lastName': lastName } });
-    // await Article.updateMany({ 'comments.userId': userId }, { $set: { 'comments.$.firstName': firstName, 'comments.$.lastName': lastName, 'comments.$.likedBy.$[elem].firstName': firstName, 'comments.$.likedBy.$[elem].lastName': lastName } }, { arrayFilters: [{ "elem.userId": userId }] });
-    // await Article.updateMany({ 'comments.replies.userId': userId }, { $set: { 'comments.$[commentElem].replies.$[replyElem].firstName': firstName, 'comments.$[commentElem].replies.$[replyElem].lastName': lastName } }, { arrayFilters: [{ "commentElem.userId": userId }, { "replyElem.userId": userId }] });
-    
-    // await Article.updateMany(
-    //   { 'comments.replies.userId': userId },
-    //   {
-    //     $set: {
-    //       'comments.$[commentElem].replies.$[replyElem].likedBy.$[likedByElem].firstName': firstName,
-    //       'comments.$[commentElem].replies.$[replyElem].likedBy.$[likedByElem].lastName': lastName
-    //     }
-    //   },
-    //   { arrayFilters: [{ 'commentElem.replies.userId': userId }, { 'replyElem.userId': userId }, { 'likedByElem.userId': userId }] }
-    // );
+    const updateUser = await User.findByIdAndUpdate(
+      userId,
+      { firstName, lastName },
+      { new: true }
+    );
 
     if (!updatedProfile) {
       return res.status(404).json({ message: 'User profile not found' });
     }
 
-    res.status(200).json({ message: 'User profile updated', userProfile: updatedProfile ,userUpdate:updateUser,});
+    res.status(200).json({ message: 'User profile updated', userProfile: updatedProfile, userUpdate: updateUser });
   } catch (error) {
     console.error('Error updating user profile:', error);
     res.status(500).json({ message: 'Internal server error', error: error.message });
   }
-}
+};
+// export const editUserProfile = async (req, res) => {
+//   try {
+//     const { firstName, lastName, designation, company, location, experience, education } = req.body;
+//     const { profileId } = req.params;
+//     const userId = req.userId;
+
+ 
+
+//     console.log(req.body);
+//     // Check if experience and education arrays exist, if not, assign empty arrays
+//     const updatedExperience = experience ? experience.map(exp => ({ ...exp, startDate: new Date(exp.startDate), endDate: new Date(exp.endDate) })) : [];
+//     const updatedEducation = education ? education.map(edu => ({ ...edu, startDate: new Date(edu.startDate), endDate: new Date(edu.endDate) })) : [];
+
+//     const updatedProfile = await Profile.findByIdAndUpdate(profileId, {
+//       firstName,
+//       lastName,
+//       designation,
+//       company,
+//       location,
+//       experience: updatedExperience,
+//       education: updatedEducation
+//     }, { new: true });
+
+
+
+
+
+//     const updateUser = await User.findByIdAndUpdate(userId, {
+//       firstName,
+//       lastName,
+     
+//     }, { new: true });
+    
+//     // await Article.updateMany({ userId }, { $set: { firstName, lastName, 'likedBy.$[elem].firstName': firstName, 'likedBy.$[elem].lastName': lastName } }, { arrayFilters: [{ "elem.userId": userId }] });
+//     // await Article.updateMany({ 'likedBy.userId': userId }, { $set: { 'likedBy.$.firstName': firstName, 'likedBy.$.lastName': lastName } });
+//     // await Article.updateMany({ userId }, { $set: { firstName, lastName } });
+//     // // await Article.updateMany({ 'comments.userId': userId }, { $set: { 'comments.$.firstName': firstName, 'comments.$.lastName': lastName } });
+//     // await Article.updateMany({ 'comments.userId': userId }, { $set: { 'comments.$.firstName': firstName, 'comments.$.lastName': lastName, 'comments.$.likedBy.$[elem].firstName': firstName, 'comments.$.likedBy.$[elem].lastName': lastName } }, { arrayFilters: [{ "elem.userId": userId }] });
+//     // await Article.updateMany({ 'comments.replies.userId': userId }, { $set: { 'comments.$[commentElem].replies.$[replyElem].firstName': firstName, 'comments.$[commentElem].replies.$[replyElem].lastName': lastName } }, { arrayFilters: [{ "commentElem.userId": userId }, { "replyElem.userId": userId }] });
+    
+//     // await Article.updateMany(
+//     //   { 'comments.replies.userId': userId },
+//     //   {
+//     //     $set: {
+//     //       'comments.$[commentElem].replies.$[replyElem].likedBy.$[likedByElem].firstName': firstName,
+//     //       'comments.$[commentElem].replies.$[replyElem].likedBy.$[likedByElem].lastName': lastName
+//     //     }
+//     //   },
+//     //   { arrayFilters: [{ 'commentElem.replies.userId': userId }, { 'replyElem.userId': userId }, { 'likedByElem.userId': userId }] }
+//     // );
+
+//     if (!updatedProfile) {
+//       return res.status(404).json({ message: 'User profile not found' });
+//     }
+
+//     res.status(200).json({ message: 'User profile updated', userProfile: updatedProfile ,userUpdate:updateUser,});
+//   } catch (error) {
+//     console.error('Error updating user profile:', error);
+//     res.status(500).json({ message: 'Internal server error', error: error.message });
+//   }
+// }
 
 
 // export const editUserProfile = async (req, res) => {
