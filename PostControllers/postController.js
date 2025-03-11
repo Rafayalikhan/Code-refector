@@ -55,19 +55,20 @@ export const runPrompt = async (messages) => {
   try {
     const response = await openai.createChatCompletion({
       model: 'gpt-3.5-turbo',
-      messages: messages, // Use the chat history here
+      messages: messages,
       max_tokens: 2048,
       temperature: 1,
     });
 
-    const parsableJSONresponse = response.data.choices[0].message.content.trim();
+    const aiResponse = response.data.choices[0].message.content.trim();
 
-    // Try to parse the response, catch any JSON parsing errors
+    // Try to parse the response as JSON
     try {
-      const parsedResponse = JSON.parse(parsableJSONresponse);
+      const parsedResponse = JSON.parse(aiResponse);
       return { success: true, data: parsedResponse };
     } catch (jsonError) {
-      return { success: false, error: 'Error parsing JSON response', details: jsonError, response: parsableJSONresponse };
+      // If parsing fails, return the response as a string
+      return { success: true, data: { response: aiResponse } };
     }
   } catch (apiError) {
     return { success: false, error: 'Error from OpenAI API', details: apiError };
