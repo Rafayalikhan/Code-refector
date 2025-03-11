@@ -51,14 +51,11 @@ const config = new Configuration({
 const openai = new OpenAIApi(config);
 
 // Run Prompt Function
-export const runPrompt = async (prompt) => {
+export const runPrompt = async (messages) => {
   try {
     const response = await openai.createChatCompletion({
       model: 'gpt-3.5-turbo',
-      messages: [
-        { role: 'system', content: 'You are an assistant that provides answers in JSON format.' },
-        { role: 'user', content: prompt }
-      ],
+      messages: messages, // Use the chat history here
       max_tokens: 2048,
       temperature: 1,
     });
@@ -76,22 +73,63 @@ export const runPrompt = async (prompt) => {
     return { success: false, error: 'Error from OpenAI API', details: apiError };
   }
 };
+// export const runPrompt = async (prompt) => {
+//   try {
+//     const response = await openai.createChatCompletion({
+//       model: 'gpt-3.5-turbo',
+//       messages: [
+//         { role: 'system', content: 'You are an assistant that provides answers in JSON format.' },
+//         { role: 'user', content: prompt }
+//       ],
+//       max_tokens: 2048,
+//       temperature: 1,
+//     });
+
+//     const parsableJSONresponse = response.data.choices[0].message.content.trim();
+
+//     // Try to parse the response, catch any JSON parsing errors
+//     try {
+//       const parsedResponse = JSON.parse(parsableJSONresponse);
+//       return { success: true, data: parsedResponse };
+//     } catch (jsonError) {
+//       return { success: false, error: 'Error parsing JSON response', details: jsonError, response: parsableJSONresponse };
+//     }
+//   } catch (apiError) {
+//     return { success: false, error: 'Error from OpenAI API', details: apiError };
+//   }
+// };
+
+// API Endpoint Handler
 
 // API Endpoint Handler
 export const handleRunPrompt = async (req, res) => {
-  const { prompt } = req.body;
+  const { messages } = req.body; // Accept chat history instead of a single prompt
 
-  if (!prompt) {
-    return res.status(400).json({ success: false, error: 'Prompt is required' });
+  if (!messages || !Array.isArray(messages)) {
+    return res.status(400).json({ success: false, error: 'Messages array is required' });
   }
 
-  const result = await runPrompt(prompt);
+  const result = await runPrompt(messages);
   if (result.success) {
     res.status(200).json(result.data);
   } else {
     res.status(500).json({ success: false, error: result.error, details: result.details });
   }
 };
+// export const handleRunPrompt = async (req, res) => {
+//   const { prompt } = req.body;
+
+//   if (!prompt) {
+//     return res.status(400).json({ success: false, error: 'Prompt is required' });
+//   }
+
+//   const result = await runPrompt(prompt);
+//   if (result.success) {
+//     res.status(200).json(result.data);
+//   } else {
+//     res.status(500).json({ success: false, error: result.error, details: result.details });
+//   }
+// };
 
 
 
