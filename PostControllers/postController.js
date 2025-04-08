@@ -2035,18 +2035,32 @@ export const deleteSharedJob = async (req, res) => {
 
 
 
+
 export const fetchSharedArticles = async (req, res) => {
   try {
     const { userId } = req.params;
 
     // Fetch the user's profile to get shared articles
-    const profile = await Profile.findOne({ userId }).populate('sharedArticles');
+    const profile = await Profile.findOne({ userId }).populate({
+      path: 'sharedArticles',
+      populate: [
+        {
+          path: 'author',
+          select: 'firstName lastName profilePicture'
+        },
+        {
+          path: 'comments.commentAuthor',
+          select: 'firstName lastName profilePicture'
+        }
+      ]
+    });
+
     if (!profile) {
       return res.status(404).json({ message: 'Profile not found' });
     }
 
-    // Fetch the articles details
-    const sharedArticles = await Article.find({ _id: { $in: profile.sharedArticles } });
+    // The sharedArticles are already populated with author and commentAuthor
+    const sharedArticles = profile.sharedArticles;
 
     res.status(200).json({ sharedArticles });
   } catch (error) {
@@ -2054,6 +2068,27 @@ export const fetchSharedArticles = async (req, res) => {
     res.status(500).json({ message: 'An error occurred while fetching shared articles.' });
   }
 };
+
+
+// export const fetchSharedArticles = async (req, res) => {
+//   try {
+//     const { userId } = req.params;
+
+//     // Fetch the user's profile to get shared articles
+//     const profile = await Profile.findOne({ userId }).populate('sharedArticles');
+//     if (!profile) {
+//       return res.status(404).json({ message: 'Profile not found' });
+//     }
+
+//     // Fetch the articles details
+//     const sharedArticles = await Article.find({ _id: { $in: profile.sharedArticles } });
+
+//     res.status(200).json({ sharedArticles });
+//   } catch (error) {
+//     console.error('Error fetching shared articles:', error);
+//     res.status(500).json({ message: 'An error occurred while fetching shared articles.' });
+//   }
+// };
 
 
 
