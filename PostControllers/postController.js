@@ -682,28 +682,56 @@ export const updateCommentJob = async (req, res) => {
 
 
 
-
-
-
-
+// controllers/notificationController.js
 export const getNotifications = async (req, res) => {
   try {
-  const { userId } = req.params;
-  const notification = await Notification.find({ user: userId }).sort({ createdAt: -1 });
-  const messages = notification.map(notification => notification.message);
-  console.log(messages)
-  res.status(200).json({
-    notification
-  });
+    const { userId } = req.params;
+    
+    const notifications = await Notification.find({ user: userId })
+      .sort({ createdAt: -1 })
+      .populate('user', 'firstName lastName profilePicture')
+      .populate('article', 'text');
+    
+    const unreadCount = await Notification.countDocuments({
+      user: userId,
+      isRead: false
+    });
 
-}catch(err){
-  console.error('Error fetching notifications:', err.message);
+    res.status(200).json({
+      success: true,
+      notifications,
+      unreadCount
+    });
 
-}
-
-
-
+  } catch(err) {
+    console.error('Error fetching notifications:', err.message);
+    res.status(500).json({
+      success: false,
+      message: 'Error fetching notifications'
+    });
+  }
 };
+
+
+
+// export const getNotifications = async (req, res) => {
+//   try {
+//   const { userId } = req.params;
+//   const notification = await Notification.find({ user: userId }).sort({ createdAt: -1 });
+//   const messages = notification.map(notification => notification.message);
+//   console.log(messages)
+//   res.status(200).json({
+//     notification
+//   });
+
+// }catch(err){
+//   console.error('Error fetching notifications:', err.message);
+
+// }
+
+
+
+// };
 
 
 
