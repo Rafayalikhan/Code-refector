@@ -4313,6 +4313,7 @@ export const getallLearn = async (req, res) => {
 
     // Fetch paginated data
     const learn = await Learn.find()
+    .sort({ createdAt: -1 }) 
       .skip(skip)
       .limit(Number(limit))
       .populate('author', 'firstName lastName profilePicture')  // Dynamically fetch author details
