@@ -4408,7 +4408,7 @@ export const createLearn = async (req, res) => {
     await learn.save();
 
     // Populate the author details after saving the learn entry
-    const populatedLearn = await Learn.findById(learn._id)
+    const populatedLearn = await UserLearn.findById(learn._id)
       .populate('author', 'firstName lastName profilePicture')
       .exec();
 
