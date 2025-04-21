@@ -25,6 +25,7 @@ import {
   commentIssue,
   shareIssue,
   likeLearn,
+  getAllUserLearn,
   commentLearn,
   shareLearn,
   likeJob,
@@ -275,6 +276,7 @@ router.post('/issues/:issueId/comment',auth, commentIssue);
 
 
 // Learn Routes //
+router.get("/user-learn", auth, getAllUserLearn);
 router.get("/learn", auth, getallLearn);
 router.post(
   "/create-learn",

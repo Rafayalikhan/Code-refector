@@ -2,6 +2,7 @@ import { Article ,ReplyModel} from "../Models/article.js";
 import { Job } from "../Models/job.js";
 import { Issue } from "../Models/issue.js";
 import { Learn } from "../Models/learn.js";
+import { UserLearn } from "../Models/UserLearn.js";
 import {Like} from "../Models/like.js"
 import { Share } from "../Models/share.js";
 import {Comment} from "../Models/comment.js"
@@ -4339,6 +4340,35 @@ export const getallLearn = async (req, res) => {
 
 
 
+export const getAllUserLearn = async (req, res) => {
+  try {
+    const { page = 1, limit = 10 } = req.query;
+    const skip = (page - 1) * limit;
+
+    const totalItems = await UserLearn.countDocuments();
+    const learns = await UserLearn.find()
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(Number(limit))
+      .populate('author', 'firstName lastName profilePicture')
+      .populate({
+        path: 'comments.commentAuthor',
+        select: 'firstName lastName profilePicture userId',
+      });
+
+    res.status(200).json({
+      learns,
+      totalItems,
+      totalPages: Math.ceil(totalItems / limit),
+      currentPage: Number(page),
+    });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+
+
 
 // Create Learn //
 export const createLearn = async (req, res) => {
@@ -4368,7 +4398,7 @@ export const createLearn = async (req, res) => {
     }
 
     // Create the Learn entry
-    const learn = new Learn({
+    const learn = new UserLearn({
       text: text,
       file: result.secure_url,  // Store the file URL (image/video)
       userId: req.userId,
