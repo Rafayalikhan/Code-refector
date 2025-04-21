@@ -14,6 +14,7 @@ import {
   updateIssue,
   deleteIssue,
   getallLearn,
+  deleteUserLearn,
   createLearn,
   updateLearn,
   deleteLearn,
@@ -286,6 +287,7 @@ router.post(
 router.put("/update-learn/:id", auth, upload.single("file"),updateLearn);
 
 router.delete("/delete-learn/:id", auth, deleteLearn);
+router.delete("/delete-userlearn/:id", auth, deleteUserLearn);
 
 router.put('/learns/:learnId',auth, likeLearn);
 

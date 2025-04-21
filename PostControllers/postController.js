@@ -2678,7 +2678,7 @@ export const likeLearn = async (req, res) => {
     const userId = req.userId; // Assuming user ID is available from the authenticated request
 
     // Fetch the Learn document
-    const learn = await Learn.findById(learnId);
+    const learn = await UserLearn.findById(learnId);
     if (!learn) {
       return res.status(404).json({ message: 'Learn not found' });
     }
@@ -2790,7 +2790,7 @@ export const commentLearn = async (req, res) => {
     await comment.save();
 
     // Add the comment to the article's comments array
-    const learn = await Learn.findByIdAndUpdate(
+    const learn = await UserLearn.findByIdAndUpdate(
       learnId,
       { $push: { comments: comment } }, // Push the comment into the comments array
       { new: true } // Return the updated article
@@ -2977,7 +2977,7 @@ export const shareLearn = async (req, res) => {
     const userId = req.userId;
 
     // Check if the learn exists and populate the author's details
-    const learn = await Learn.findById(learnId).populate('author', 'firstName lastName profilePicture');
+    const learn = await UserLearn.findById(learnId).populate('author', 'firstName lastName profilePicture');
     if (!learn) {
       return res.status(404).json({ message: 'Learn not found' });
     }
@@ -3008,7 +3008,7 @@ export const shareLearn = async (req, res) => {
     }
 
     // Update the learn's share count
-    const updatedLearn = await Learn.findByIdAndUpdate(learnId, { $inc: { shares: 1 } }, { new: true })
+    const updatedLearn = await UserLearn.findByIdAndUpdate(learnId, { $inc: { shares: 1 } }, { new: true })
       .populate('author', 'firstName lastName profilePicture');  // Populate the author field
 
     // Check if the user's profile exists
@@ -4431,7 +4431,7 @@ export const updateLearn = async (req, res) => {
   const { text } = req.body;
 
   try {
-    const learn = await Learn.findByIdAndUpdate(id, {text}, { new: true });
+    const learn = await UserLearn.findByIdAndUpdate(id, {text}, { new: true });
 
     if (!learn) {
       return res.status(404).json({ message: "issue not found" });
@@ -4454,7 +4454,7 @@ export const deleteCommentLearn = async (req, res) => {
     const { learnId, commentId } = req.params;
 
     // Find the article and remove the comment from the comments array
-    const learn = await Learn.findByIdAndUpdate(
+    const learn = await UserLearn.findByIdAndUpdate(
       learnId,
       { $pull: { comments: { _id: commentId } } },
       { new: true }
@@ -4476,7 +4476,7 @@ export const updateCommentLearn = async (req, res) => {
     const { newText } = req.body;
 
     // Find the article and the comment to edit
-    const learn = await Learn.findById(learnId);
+    const learn = await UserLearn.findById(learnId);
     if (!learn) {
       return res.status(404).json({ message: "learn not found" });
     }
@@ -4510,7 +4510,7 @@ export const likeCommentLearn = async (req,res)=>{
     const userId = req.userId; // Assuming user ID is available from the authenticated request
 
     // Fetch the article
-    const learn = await Learn.findById(learnId);
+    const learn = await UserLearn.findById(learnId);
     if (!learn) {
       return res.status(404).json({ message: 'learn not found' });
     }
@@ -4595,6 +4595,16 @@ if (comment.userId.toString() !== userId) {
 export const deleteLearn = async (req, res) => {
   const id = req.params.id;
   const learn = await Learn.findByIdAndRemove(id);
+  res.status(202).json({
+    learn,
+    message: "succsessfully deleted",
+  });
+};
+
+
+export const deleteUserLearn = async (req, res) => {
+  const id = req.params.id;
+  const learn = await UserLearn.findByIdAndRemove(id);
   res.status(202).json({
     learn,
     message: "succsessfully deleted",
