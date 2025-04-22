@@ -3427,6 +3427,7 @@ export const getallArticle = async (req, res) => {
 
     // Fetch paginated data
     const article = await Article.find()
+    .sort({ createdAt: -1 })
       .skip(skip)
       .limit(Number(limit))
       .populate('author', 'firstName lastName profilePicture') 
@@ -3624,6 +3625,7 @@ export const getallJob = async (req, res) => {
 
     // Fetch paginated data
     const job = await Job.find()
+    .sort({ createdAt: -1 })
       .skip(skip)
       .limit(Number(limit))
       .populate('author', 'firstName lastName profilePicture')  // Dynamically fetch author details
