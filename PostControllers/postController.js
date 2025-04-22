@@ -3781,6 +3781,7 @@ export const getallIssue = async (req, res) => {
 
     // Fetch paginated data
     const issue = await Issue.find()
+    .sort({ createdAt: -1 })
       .skip(skip)
       .limit(Number(limit))
       .populate('author', 'firstName lastName profilePicture')
