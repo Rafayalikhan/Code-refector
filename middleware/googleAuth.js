@@ -11,7 +11,7 @@ passport.use(
     {
       clientID: '458657353939-5kvfbtstgk4ljltrp3uqra2u25bo791k.apps.googleusercontent.com',
       clientSecret: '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',
-      callbackURL: 'https://br-backend-server.vercel.app/auth/google/callback',
+      callbackURL: 'https://bimrely-frontend-nextjs.vercel.app/auth/google/callback',
     },
     async (accessToken, refreshToken, profile, done) => {
 
