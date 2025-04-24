@@ -107,16 +107,21 @@ app.post('/auth/social-login', async (req, res) => {
       { expiresIn: '7d' }
     );
 
-    res.json({ 
-      success: true, 
-      token, 
-      user: {
-        _id: user._id,
-        email: user.email,
-        name: user.name,
-        profilePicture: user.profilePicture
-      }
-    });
+
+
+    res.redirect(
+      `http://localhost:3000/auth/linkedin/callback?token=${token}&user=${user._id}`
+    );
+    // res.json({ 
+    //   success: true, 
+    //   token, 
+    //   user: {
+    //     _id: user._id,
+    //     email: user.email,
+    //     name: user.name,
+    //     profilePicture: user.profilePicture
+    //   }
+    // });
   } catch (error) {
     console.error('Social login error:', error);
     res.status(500).json({ 
