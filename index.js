@@ -55,35 +55,42 @@ app.get('/', (req, res) => {
 });
 
 
-
 app.post('/auth/social-login', async (req, res) => {
   try {
     const { provider, accessToken, user: socialUser } = req.body;
 
-    // Verify the social token (optional but recommended)
+    // Verify access token with provider
     let verifiedProfile;
-    if (provider === 'google') {
-      const { data } = await axios.get(
-        `https://www.googleapis.com/oauth2/v3/userinfo?access_token=${accessToken}`
-      );
-      verifiedProfile = data;
-    } else if (provider === 'linkedin') {
-      const { data } = await axios.get('https://api.linkedin.com/v2/userinfo', {
-        headers: { Authorization: `Bearer ${accessToken}` },
-      });
-      verifiedProfile = data;
+    try {
+      if (provider === 'google') {
+        const { data } = await axios.get(
+          'https://www.googleapis.com/oauth2/v3/userinfo',
+          { headers: { Authorization: `Bearer ${accessToken}` } }
+        );
+        verifiedProfile = data;
+      } else if (provider === 'linkedin') {
+        const { data } = await axios.get(
+          'https://api.linkedin.com/v2/userinfo',
+          { headers: { Authorization: `Bearer ${accessToken}` } }
+        );
+        verifiedProfile = data;
+      }
+    } catch (error) {
+      console.error('Token verification failed:', error);
+      return res.status(401).json({ success: false, error: 'Invalid token' });
     }
 
     // Find or create user
     const user = await User.findOneAndUpdate(
-      { email: socialUser.email },
+      { email: verifiedProfile?.email || socialUser.email },
       {
         $set: {
-          [`${provider}Id`]: socialUser.id,
-          name: socialUser.name,
-          email: socialUser.email,
-          profilePicture: socialUser.image,
+          [`${provider}Id`]: verifiedProfile?.sub || socialUser.id,
+          name: verifiedProfile?.name || socialUser.name,
+          email: verifiedProfile?.email || socialUser.email,
+          profilePicture: verifiedProfile?.picture || socialUser.image,
           [`${provider}AccessToken`]: accessToken,
+          lastLogin: new Date(),
         },
       },
       { upsert: true, new: true }
@@ -100,12 +107,76 @@ app.post('/auth/social-login', async (req, res) => {
       { expiresIn: '7d' }
     );
 
-    res.json({ success: true, token, user });
+    res.json({ 
+      success: true, 
+      token, 
+      user: {
+        _id: user._id,
+        email: user.email,
+        name: user.name,
+        profilePicture: user.profilePicture
+      }
+    });
   } catch (error) {
     console.error('Social login error:', error);
-    res.status(500).json({ success: false, error: error.message });
+    res.status(500).json({ 
+      success: false, 
+      error: error.message,
+      message: 'Authentication failed'
+    });
   }
 });
+
+//  app.post('/auth/social-login', async (req, res) => {
+//   try {
+//     const { provider, accessToken, user: socialUser } = req.body;
+
+//     // Verify the social token (optional but recommended)
+//     let verifiedProfile;
+//     if (provider === 'google') {
+//       const { data } = await axios.get(
+//         `https://www.googleapis.com/oauth2/v3/userinfo?access_token=${accessToken}`
+//       );
+//       verifiedProfile = data;
+//     } else if (provider === 'linkedin') {
+//       const { data } = await axios.get('https://api.linkedin.com/v2/userinfo', {
+//         headers: { Authorization: `Bearer ${accessToken}` },
+//       });
+//       verifiedProfile = data;
+//     }
+
+//     // Find or create user
+//     const user = await User.findOneAndUpdate(
+//       { email: socialUser.email },
+//       {
+//         $set: {
+//           [`${provider}Id`]: socialUser.id,
+//           name: socialUser.name,
+//           email: socialUser.email,
+//           profilePicture: socialUser.image,
+//           [`${provider}AccessToken`]: accessToken,
+//         },
+//       },
+//       { upsert: true, new: true }
+//     );
+
+//     // Generate JWT token
+//     const token = jwt.sign(
+//       {
+//         id: user._id,
+//         email: user.email,
+//         name: user.name,
+//       },
+//       process.env.JWT_SECRET,
+//       { expiresIn: '7d' }
+//     );
+
+//     res.json({ success: true, token, user });
+//   } catch (error) {
+//     console.error('Social login error:', error);
+//     res.status(500).json({ success: false, error: error.message });
+//   }
+// });
 
 
 
