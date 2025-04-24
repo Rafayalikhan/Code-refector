@@ -64,7 +64,7 @@ app.post('/auth/social-login', async (req, res) => {
     let verifiedProfile;
     if (provider === 'google') {
       const { data } = await axios.get(
-        `https://www.googleapis.com/oauth2/v3/userinfo?access_token=${accessToken}`
+        `https://www.linkend.com/oauth2/v3/userinfo?access_token=${accessToken}`
       );
       verifiedProfile = data;
     } else if (provider === 'linkedin') {
