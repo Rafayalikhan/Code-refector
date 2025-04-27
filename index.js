@@ -329,24 +329,57 @@ app.get('/api/login', passport.authenticate('google', { scope: ['email','profile
 
 app.get(
   '/auth/google/callback',
-  passport.authenticate('google', { failureRedirect: 'https://bimrelyfrontend.vercel.app/login' }),
+  passport.authenticate('google', { 
+    failureRedirect: `${process.env.FRONTEND_URL}/login`,
+    session: false 
+  }),
   async (req, res) => {
     try {
-      const user = req.user; // The user object from LinkedIn strategy
-      const token = jwt.sign({ id: user._id, email: user.email }, SECRET_KEY, {
-        expiresIn: '1h',
-      });
-
-      // Redirect to your frontend with token
-      res.redirect(
-        `https://bimrely-frontend-nextjs.vercel.app/auth/google/callback?token=${token}&user=${user._id}`
+      const user = req.user;
+      const token = jwt.sign(
+        { id: user._id, email: user.email }, 
+        SECRET_KEY, 
+        { expiresIn: '1h' }
       );
+
+      // Secure cookie settings for production
+      const cookieOptions = {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'strict',
+        maxAge: 3600000 // 1 hour
+      };
+
+      res.cookie('token', token, cookieOptions);
+      res.redirect(`https://bimrely-frontend-nextjs.vercel.app/auth/google/callback/feed/home`);
     } catch (error) {
-      console.error('LinkedIn callback error:', error);
-      res.status(500).send('Internal Server ');
+      console.error('Google callback error:', error);
+      res.redirect(`${process.env.FRONTEND_URL}/login?error=auth_failed`);
     }
   }
 );
+
+
+// app.get(
+//   '/auth/google/callback',
+//   passport.authenticate('google', { failureRedirect: 'https://bimrelyfrontend.vercel.app/login' }),
+//   async (req, res) => {
+//     try {
+//       const user = req.user; // The user object from LinkedIn strategy
+//       const token = jwt.sign({ id: user._id, email: user.email }, SECRET_KEY, {
+//         expiresIn: '1h',
+//       });
+
+//       // Redirect to your frontend with token
+//       res.redirect(
+//         `https://bimrely-frontend-nextjs.vercel.app/auth/google/callback?token=${token}&user=${user._id}`
+//       );
+//     } catch (error) {
+//       console.error('LinkedIn callback error:', error);
+//       res.status(500).send('Internal Server ');
+//     }
+//   }
+// );
 
 
 
