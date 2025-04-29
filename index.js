@@ -402,7 +402,8 @@ app.get(
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
         sameSite: 'lax',
-        maxAge: 3600000
+        maxAge: 3600000,
+         domain: '.bimrely-frontend-nextjs.vercel.app'
       });
 
       // Redirect to frontend WITHOUT token in URL
