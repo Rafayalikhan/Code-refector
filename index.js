@@ -381,7 +381,7 @@ async function saveUserProfile(profile, accessToken) {
 app.get('/api/login', passport.authenticate('google', { scope: ['email','profile'] }));
 
 
-
+// Backend callback endpoint
 app.get(
   '/auth/google/callback',
   passport.authenticate('google', { 
@@ -397,22 +397,55 @@ app.get(
         { expiresIn: '1h' }
       );
 
-      // Secure cookie settings for production
-      const cookieOptions = {
+      // Set secure cookie
+      res.cookie('token', token, {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
-        sameSite: 'strict',
-        maxAge: 3600000 // 1 hour
-      };
+        sameSite: 'lax',
+        maxAge: 3600000
+      });
 
-      res.cookie('token', token, cookieOptions);
-      res.redirect(`https://bimrely-frontend-nextjs.vercel.app/auth/google/callback?token=${token}&user=${user._id}`);
+      // Redirect to frontend WITHOUT token in URL
+      res.redirect(`https://bimrely-frontend-nextjs.vercel.app/auth/google/callback`);
     } catch (error) {
-      console.error('Google callback error:', error);
       res.redirect(`${process.env.FRONTEND_URL}/login?error=auth_failed`);
     }
   }
 );
+
+
+
+// app.get(
+//   '/auth/google/callback',
+//   passport.authenticate('google', { 
+//     failureRedirect: `${process.env.FRONTEND_URL}/login`,
+//     session: false 
+//   }),
+//   async (req, res) => {
+//     try {
+//       const user = req.user;
+//       const token = jwt.sign(
+//         { id: user._id, email: user.email }, 
+//         SECRET_KEY, 
+//         { expiresIn: '1h' }
+//       );
+
+//       // Secure cookie settings for production
+//       const cookieOptions = {
+//         httpOnly: true,
+//         secure: process.env.NODE_ENV === 'production',
+//         sameSite: 'strict',
+//         maxAge: 3600000 // 1 hour
+//       };
+
+//       res.cookie('token', token, cookieOptions);
+//       res.redirect(`https://bimrely-frontend-nextjs.vercel.app/auth/google/callback?token=${token}&user=${user._id}`);
+//     } catch (error) {
+//       console.error('Google callback error:', error);
+//       res.redirect(`${process.env.FRONTEND_URL}/login?error=auth_failed`);
+//     }
+//   }
+// );
 
 
 // app.get(
