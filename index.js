@@ -385,7 +385,7 @@ app.get('/api/login', passport.authenticate('google', { scope: ['email','profile
 app.get(
   '/auth/google/callback',
   passport.authenticate('google', { 
-    failureRedirect: `${process.env.FRONTEND_URL}/auth/sign-in?error=auth_failed`,
+    failureRedirect: `${process.env.FRONTEND_URL}/login`,
     session: false 
   }),
   async (req, res) => {
@@ -393,56 +393,26 @@ app.get(
       const user = req.user;
       const token = jwt.sign(
         { id: user._id, email: user.email }, 
-        SECRET_KEY,
+        SECRET_KEY, 
         { expiresIn: '1h' }
       );
 
-      // Encode parameters to handle special characters
-      const params = new URLSearchParams({
-        token: token,
-        userId: user._id.toString(),
-        success: 'true'
-      });
+      // Secure cookie settings for production
+      const cookieOptions = {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'strict',
+        maxAge: 3600000 // 1 hour
+      };
 
-      res.redirect(`https://bimrely-frontend-nextjs.vercel.app/auth/google/callback?${params.toString()}`);
+      res.cookie('token', token, cookieOptions);
+      res.redirect(`https://bimrely-frontend-nextjs.vercel.app/auth/google/callback?token=${token}&user=${user._id}`);
     } catch (error) {
       console.error('Google callback error:', error);
-      res.redirect(`${process.env.FRONTEND_URL}/auth/sign-in?error=server_error`);
+      res.redirect(`${process.env.FRONTEND_URL}/login?error=auth_failed`);
     }
   }
 );
-
-// app.get(
-//   '/auth/google/callback',
-//   passport.authenticate('google', { 
-//     failureRedirect: `${process.env.FRONTEND_URL}/login`,
-//     session: false 
-//   }),
-//   async (req, res) => {
-//     try {
-//       const user = req.user;
-//       const token = jwt.sign(
-//         { id: user._id, email: user.email }, 
-//         SECRET_KEY, 
-//         { expiresIn: '1h' }
-//       );
-
-//       // Secure cookie settings for production
-//       const cookieOptions = {
-//         httpOnly: true,
-//         secure: process.env.NODE_ENV === 'production',
-//         sameSite: 'strict',
-//         maxAge: 3600000 // 1 hour
-//       };
-
-//       res.cookie('token', token, cookieOptions);
-//       res.redirect(`https://bimrely-frontend-nextjs.vercel.app/auth/google/callback?token=${token}&user=${user._id}`);
-//     } catch (error) {
-//       console.error('Google callback error:', error);
-//       res.redirect(`${process.env.FRONTEND_URL}/login?error=auth_failed`);
-//     }
-//   }
-// );
 
 
 // app.get(
