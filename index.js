@@ -414,6 +414,61 @@ app.get(
   }
 );
 
+// In your backend routes
+app.post('/auth/social-login', async (req, res) => {
+  try {
+    const { provider, accessToken, user: socialUser } = req.body;
+
+    // Verify the social token (optional but recommended)
+    let verifiedProfile;
+    if (provider === 'google') {
+      const { data } = await axios.get(
+        `https://www.googleapis.com/oauth2/v3/userinfo?access_token=${accessToken}`
+      );
+      verifiedProfile = data;
+    } else if (provider === 'linkedin') {
+      const { data } = await axios.get('https://api.linkedin.com/v2/userinfo', {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      verifiedProfile = data;
+    }
+
+    // Find or create user
+    const user = await User.findOneAndUpdate(
+      { email: socialUser.email },
+      {
+        $set: {
+          [`${provider}Id`]: socialUser.id,
+          name: socialUser.name,
+          email: socialUser.email,
+          profilePicture: socialUser.image,
+          [`${provider}AccessToken`]: accessToken,
+        },
+      },
+      { upsert: true, new: true }
+    );
+
+    // Generate JWT token
+    const token = jwt.sign(
+      {
+        id: user._id,
+        email: user.email,
+        name: user.name,
+      },
+      process.env.JWT_SECRET,
+      { expiresIn: '7d' }
+    );
+
+    res.json({ success: true, token, user });
+  } catch (error) {
+    console.error('Social login error:', error);
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+
+
+
 
 // app.get(
 //   '/auth/google/callback',
