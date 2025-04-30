@@ -72,8 +72,7 @@ import {
   getRapidjobs,
   fetchAndSaveJobs,
   uploadProfilePic,
-  getAllapi,
-  googleSync
+  getAllapi
 
 
 
@@ -179,9 +178,6 @@ router.delete("/delete-article/:id",auth, deleteArticle);
 // router.post("/create-article",auth,createArticle);
 // router.put("/update-article/:id",auth,updateArticle);
 // router.delete("/delete-article/:id",auth, deleteArticle);
-
-
-router.post("/sync-user",googleSync)
 
 // Jobs Routes //
 
