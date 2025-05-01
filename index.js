@@ -406,7 +406,7 @@ app.get(
       };
 
       res.cookie('token', token, cookieOptions);
-      res.redirect(`https://bimrely-frontend-nextjs.vercel.app/auth/google/callback?token=${token}&user=${user._id}`);
+      res.redirect(`https://bimrely-frontend-nextjs.vercel.app/auth/google/callback?token=${encodeURIComponent(token)}&user=${user._id}`);
     } catch (error) {
       console.error('Google callback error:', error);
       res.redirect(`${process.env.FRONTEND_URL}/login?error=auth_failed`);

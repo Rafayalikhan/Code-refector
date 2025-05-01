@@ -48,19 +48,7 @@ const ProfileSchema = new Schema ({
 
         experience: [experienceSchema],
         education: [educationSchema],
-        // experience: [{
-        //     title: String,
-        //     // company: String,
-        //     startDate: Date,
-        //     endDate: Date
-        // }],
-        // education: [{
-        //     title: String,
-        //     // degree: String,
-        //     // school: String,
-        //     startDate: Date,
-        //     endDate: Date
-        // }],
+   
 
         sharedJobs: [{
           type: mongoose.Schema.Types.ObjectId,
