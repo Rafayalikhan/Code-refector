@@ -55,6 +55,41 @@ app.get('/', (req, res) => {
 });
 
 
+// In your Express backend (authRoutes.js)
+app.post('/sync-user', async (req, res) => {
+  try {
+    const { email, name, provider, accessToken } = req.body;
+    const [firstName, ...lastName] = name.split(' ');
+
+    // Check if user exists
+    let user = await User.findOne({ email });
+
+    if (!user) {
+      // Create new user
+      user = await new User({
+        email,
+        firstName,
+        lastName: lastName.join(' '),
+        displayName: name,
+        [`${provider}Id`]: req.user?.sub,
+        [`${provider}AccessToken`]: accessToken
+      }).save();
+    }
+
+    // Generate token for frontend
+    const token = jwt.sign(
+      { id: user._id, email: user.email },
+      SECRET_KEY,
+      { expiresIn: '24h' }
+    );
+
+    res.json({ token, user });
+  } catch (error) {
+    console.error('Sync error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 app.post('/auth/social-login', async (req, res) => {
   try {
     const { provider, accessToken, user: socialUser } = req.body;
