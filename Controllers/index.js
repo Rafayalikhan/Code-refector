@@ -20,7 +20,7 @@ const router = Router();
 // Add LinkedIn routes
 router.get('/linkedin', passport.authenticate('linkedin'));
 router.get('/linkedin/callback', 
-  linkedinPassport.authenticate('linkedin', { 
+    passport.authenticate('linkedin', { 
     session: false,
     failureRedirect: '/auth/sign-in' 
   }),
