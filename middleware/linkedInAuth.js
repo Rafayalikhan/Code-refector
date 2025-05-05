@@ -1,8 +1,8 @@
 
 import passport from 'passport';
 import { Strategy as LinkedInStrategy } from 'passport-linkedin-oauth2';
-import { User } from '../Models/userModel';
-import { Profile } from '../Models/userprofile';
+import { User } from '../Models/userModel.js';
+import { Profile } from '../Models/userprofile.js';
 import jwt from 'jsonwebtoken';
 
 const SECRET_KEY = "SECRET"; // Use the same secret key as in auth.js
