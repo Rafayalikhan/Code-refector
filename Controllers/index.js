@@ -11,7 +11,7 @@ import {createUserProfile,
 
 }from '../Controllers/UserController.js';
 import {auth} from '../middleware/auth.js'
-import linkedinPassport from '../middleware/linkedInAuth.js';
+import passport from '../middleware/linkedInAuth.js';
 
 // import { googleauth } from '../middleware/googleAuth.js';
 import passport from '../middleware/googleAuth.js';
@@ -20,7 +20,7 @@ const router = Router();
 
 
 // Add LinkedIn routes
-router.get('/linkedin', linkedinPassport.authenticate('linkedin'));
+router.get('/linkedin', passport.authenticate('linkedin'));
 router.get('/linkedin/callback', 
   linkedinPassport.authenticate('linkedin', { 
     session: false,
