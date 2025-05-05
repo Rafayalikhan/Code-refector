@@ -187,7 +187,7 @@ export const createLinkedinUser = async (req, res) => {
 export const linkedinCallback = async (req, res) => {
   try {
     // req.user will contain the user with token
-    const redirectUrl = `https://bimrely-frontend-nextjs.vercel.app/api/auth/linkedin-callback?token=${req.user.token}&userId=${req.user._id}`;
+    const redirectUrl = `https://bimrely-frontend-nextjs.vercel.app/api/user/auth/linkedin/callback?token=${req.user.token}&userId=${req.user._id}`;
     res.redirect(redirectUrl);
   } catch (error) {
     console.error('LinkedIn callback error:', error);

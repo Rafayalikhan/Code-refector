@@ -21,7 +21,7 @@ const router = Router();
 router.get('/linkedin', passport.authenticate('linkedin'));
 router.get('/linkedin/callback', 
     passport.authenticate('linkedin', { 
-    session: true,
+    session: false,
     failureRedirect: 'https://bimrely-frontend-nextjs.vercel.app/auth/sign-in' 
   }),
   linkedinCallback
