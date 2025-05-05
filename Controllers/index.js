@@ -11,7 +11,7 @@ import {createUserProfile,
 
 }from '../Controllers/UserController.js';
 import {auth} from '../middleware/auth.js'
-import linkedinPassport from '../middleware/linkedinAuth.js';
+import linkedinPassport from '../middleware/linkedInAuth.js';
 
 // import { googleauth } from '../middleware/googleAuth.js';
 import passport from '../middleware/googleAuth.js';
