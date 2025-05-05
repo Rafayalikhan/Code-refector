@@ -10,6 +10,203 @@ import { Feedback } from "../Models/feedback.js";
 import axios from 'axios';
 import { Resend } from 'resend';
 
+
+
+
+
+// LinkedIn token exchange endpoint
+export const linkedinToken = async (req, res) => {
+  try {
+    const { code, redirect_uri, state } = req.body;
+    
+    // Exchange code for access token with LinkedIn
+    const tokenResponse = await axios.post('https://www.linkedin.com/oauth/v2/accessToken', null, {
+      params: {
+        grant_type: 'authorization_code',
+        code,
+        redirect_uri,
+        client_id: "78wp5tgmqcpdlc",
+        client_secret: "WPL_AP1.CRuOmRS7taxeaOdp.OafIpQ==",
+      },
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+    });
+    
+    if (!tokenResponse.data.access_token) {
+      return res.status(400).json({ message: 'Failed to obtain access token' });
+    }
+    
+    // Return the access token
+    res.status(200).json({
+      access_token: tokenResponse.data.access_token,
+      expires_in: tokenResponse.data.expires_in,
+    });
+  } catch (error) {
+    console.error('LinkedIn token exchange error:', error);
+    res.status(500).json({ message: 'Failed to exchange code for token', error: error.message });
+  }
+};
+
+// LinkedIn profile endpoint
+export const linkedinProfile = async (req, res) => {
+  try {
+    const accessToken = req.headers.authorization.split(' ')[1];
+    
+    // Fetch user profile data from LinkedIn API
+    const profileResponse = await axios.get('https://api.linkedin.com/v2/me', {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+    });
+    
+    // Fetch email address from LinkedIn API
+    const emailResponse = await axios.get('https://api.linkedin.com/v2/emailAddress?q=members&projection=(elements*(handle~))', {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+    });
+    
+    const linkedinId = profileResponse.data.id;
+    const firstName = profileResponse.data.localizedFirstName;
+    const lastName = profileResponse.data.localizedLastName;
+    const email = emailResponse.data.elements[0]['handle~'].emailAddress;
+    
+    // Find or create user
+    let existUser = await User.findOne({ linkedinId });
+    
+    if (!existUser) {
+      // Try to find by email as well
+      existUser = await User.findOne({ email });
+      
+      if (existUser) {
+        // Update existing user with LinkedIn ID
+        existUser.linkedinId = linkedinId;
+        await existUser.save();
+      } else {
+        // Create new user
+        existUser = await User.create({
+          firstName,
+          lastName,
+          email,
+          linkedinId,
+          displayName: `${firstName} ${lastName}`,
+          accessToken,
+        });
+        
+        // Create profile for new user
+        await Profile.create({
+          userId: existUser._id,
+          firstName,
+          lastName,
+        });
+      }
+    } else {
+      // Update access token
+      existUser.accessToken = accessToken;
+      await existUser.save();
+    }
+    
+    // Generate JWT token
+    const token = jwt.sign({ email: existUser.email, id: existUser._id }, SECRET_KEY);
+    
+    // Return user data with token
+    res.status(200).json({
+      success: true,
+      existUser: {
+        _id: existUser._id,
+        firstName: existUser.firstName,
+        lastName: existUser.lastName,
+        email: existUser.email,
+      },
+      token,
+    });
+  } catch (error) {
+    console.error('LinkedIn profile error:', error);
+    res.status(500).json({ message: 'Failed to fetch LinkedIn profile', error: error.message });
+  }
+};
+
+// Create or update user from LinkedIn data
+export const createLinkedinUser = async (req, res) => {
+  try {
+    const { linkedinId, email, firstName, lastName, displayName } = req.body;
+    
+    // Find or create user
+    let user = await User.findOne({ linkedinId });
+    
+    if (!user) {
+      // Try to find by email
+      user = await User.findOne({ email });
+      
+      if (user) {
+        // Update existing user
+        user.linkedinId = linkedinId;
+        user.displayName = displayName || `${firstName} ${lastName}`;
+        await user.save();
+      } else {
+        // Create new user
+        user = await User.create({
+          firstName,
+          lastName,
+          email,
+          linkedinId,
+          displayName: displayName || `${firstName} ${lastName}`,
+        });
+        
+        // Create profile for new user
+        await Profile.create({
+          userId: user._id,
+          firstName,
+          lastName,
+        });
+      }
+    }
+    
+    // Generate JWT token
+    const token = jwt.sign({ email: user.email, id: user._id }, SECRET_KEY);
+    
+    // Return user data with token
+    res.status(200).json({
+      success: true,
+      user: {
+        _id: user._id,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        email: user.email,
+      },
+      token,
+    });
+  } catch (error) {
+    console.error('Create LinkedIn user error:', error);
+    res.status(500).json({ message: 'Failed to create user', error: error.message });
+  }
+};
+
+// LinkedIn callback handler
+export const linkedinCallback = async (req, res) => {
+  try {
+    // req.user will contain the user with token
+    const redirectUrl = `https://bimrely-frontend-nextjs.vercel.app/api/auth/linkedin-callback?token=${req.user.token}&userId=${req.user._id}`;
+    res.redirect(redirectUrl);
+  } catch (error) {
+    console.error('LinkedIn callback error:', error);
+    res.redirect(`${process.env.FRONTEND_URL}/auth/sign-in?error=LinkedIn authentication failed`);
+  }
+};
+
+
+
+
+
+
+
+
+
+
+
+
+
      
            // Sign Up Function Start //
 

@@ -78,7 +78,7 @@ import {
 
 } from "../PostControllers/postController.js";
 
-import passport from '../middleware/linkedInAuth.js';
+// import passport from '../middleware/linkedInAuth.js';
 import { CloudinaryStorage } from 'multer-storage-cloudinary';
 import cloudinary from '../cloudinary/cloudinaryConfig.js';
 
