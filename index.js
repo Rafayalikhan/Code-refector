@@ -169,13 +169,15 @@ app.post('/auth/social-login', async (req, res) => {
 
 app.get('/auth/linkedin', (req, res) => {
   const clientID = '786qjd4hbvjdov';
-  const redirectUri = 'https://www.linkedin.com/developers/tools/oauth/redirect';
+  const redirectUri = 'https://br-backend-server.vercel.app/auth/linkedin/callback';
   const scope = 'openid email profile'; // OpenID and basic profile scopes
   // const state = Math.random().toString(36).substring(7); // CSRF protection
 
   // req.session.state = state;  // Store the state in session
-  const authUrl = `https://www.linkedin.com/oauth/v2/authorization?response_type=code&client_id=${clientID}&redirect_uri=${redirectUri}&scope=${scope}`;
+  // const authUrl = `https://www.linkedin.com/oauth/v2/authorization?response_type=code&client_id=${clientID}&redirect_uri=${redirectUri}&scope=${scope}`;
+  const authUrl = `https://www.linkedin.com/oauth/v2/authorization?response_type=code&client_id=${clientID}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${scope}`;
   
+  console.log("Generated Auth URL:", authUrl);
   res.redirect(authUrl);
 });
 
@@ -193,7 +195,7 @@ app.get('/auth/linkedin/callback', async (req, res) => {
 
   const clientID = '78wp5tgmqcpdlc';
   const clientSecret = 'WPL_AP1.CRuOmRS7taxeaOdp.OafIpQ==';
-  const redirectUri = 'https://www.linkedin.com/developers/tools/oauth/redirect';
+  const redirectUri = 'https://br-backend-server.vercel.app/auth/linkedin/callback';
 
   const tokenUrl = 'https://www.linkedin.com/oauth/v2/accessToken';
   const tokenParams = new URLSearchParams({
