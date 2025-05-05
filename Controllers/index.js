@@ -13,8 +13,6 @@ import {createUserProfile,
 import {auth} from '../middleware/auth.js'
 import passport from '../middleware/linkedInAuth.js';
 
-// import { googleauth } from '../middleware/googleAuth.js';
-import passport from '../middleware/googleAuth.js';
 const router = Router();
 
 
