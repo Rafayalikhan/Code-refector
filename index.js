@@ -162,6 +162,111 @@ app.post('/auth/social-login', async (req, res) => {
   }
 });
 
+//  app.post('/auth/social-login', async (req, res) => {
+//   try {
+//     const { provider, accessToken, user: socialUser } = req.body;
+
+//     // Verify the social token (optional but recommended)
+//     let verifiedProfile;
+//     if (provider === 'google') {
+//       const { data } = await axios.get(
+//         `https://www.googleapis.com/oauth2/v3/userinfo?access_token=${accessToken}`
+//       );
+//       verifiedProfile = data;
+//     } else if (provider === 'linkedin') {
+//       const { data } = await axios.get('https://api.linkedin.com/v2/userinfo', {
+//         headers: { Authorization: `Bearer ${accessToken}` },
+//       });
+//       verifiedProfile = data;
+//     }
+
+//     // Find or create user
+//     const user = await User.findOneAndUpdate(
+//       { email: socialUser.email },
+//       {
+//         $set: {
+//           [`${provider}Id`]: socialUser.id,
+//           name: socialUser.name,
+//           email: socialUser.email,
+//           profilePicture: socialUser.image,
+//           [`${provider}AccessToken`]: accessToken,
+//         },
+//       },
+//       { upsert: true, new: true }
+//     );
+
+//     // Generate JWT token
+//     const token = jwt.sign(
+//       {
+//         id: user._id,
+//         email: user.email,
+//         name: user.name,
+//       },
+//       process.env.JWT_SECRET,
+//       { expiresIn: '7d' }
+//     );
+
+//     res.json({ success: true, token, user });
+//   } catch (error) {
+//     console.error('Social login error:', error);
+//     res.status(500).json({ success: false, error: error.message });
+//   }
+// });
+
+
+// In your backend routes
+// app.post('/auth/social-login', async (req, res) => {
+//   try {
+//     const { provider, accessToken, user: socialUser } = req.body;
+
+//     // Verify the social token (optional but recommended)
+//     let verifiedProfile;
+//     if (provider === 'google') {
+//       const { data } = await axios.get(
+//         `https://www.googleapis.com/oauth2/v3/userinfo?access_token=${accessToken}`
+//       );
+//       verifiedProfile = data;
+//     } else if (provider === 'linkedin') {
+//       const { data } = await axios.get('https://api.linkedin.com/v2/userinfo', {
+//         headers: { Authorization: `Bearer ${accessToken}` },
+//       });
+//       verifiedProfile = data;
+//     }
+
+//     // Find or create user
+//     const user = await User.findOneAndUpdate(
+//       { email: socialUser.email },
+//       {
+//         $set: {
+//           [`${provider}Id`]: socialUser.id,
+//           name: socialUser.name,
+//           email: socialUser.email,
+//           profilePicture: socialUser.image,
+//           [`${provider}AccessToken`]: accessToken,
+//         },
+//       },
+//       { upsert: true, new: true }
+//     );
+
+//     // Generate JWT token
+//     const token = jwt.sign(
+//       {
+//         id: user._id,
+//         email: user.email,
+//         name: user.name,
+//       },
+//       process.env.JWT_SECRET,
+//       { expiresIn: '7d' }
+//     );
+
+//     res.json({ success: true, token, user });
+//   } catch (error) {
+//     console.error('Social login error:', error);
+//     res.status(500).json({ success: false, error: error.message });
+//   }
+// });
+
+
 
 
 
@@ -174,10 +279,8 @@ app.get('/auth/linkedin', (req, res) => {
   // const state = Math.random().toString(36).substring(7); // CSRF protection
 
   // req.session.state = state;  // Store the state in session
-  // const authUrl = `https://www.linkedin.com/oauth/v2/authorization?response_type=code&client_id=${clientID}&redirect_uri=${redirectUri}&scope=${scope}`;
-  const authUrl = `https://www.linkedin.com/oauth/v2/authorization?response_type=code&client_id=${clientID}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${scope}`;
+  const authUrl = `https://www.linkedin.com/oauth/v2/authorization?response_type=code&client_id=${clientID}&redirect_uri=${redirectUri}&scope=${scope}`;
   
-  console.log("Generated Auth URL:", authUrl);
   res.redirect(authUrl);
 });
 
@@ -193,8 +296,8 @@ app.get('/auth/linkedin/callback', async (req, res) => {
   //   return res.status(400).send('State parameter mismatch.');
   // }
 
-  const clientID = '78wp5tgmqcpdlc';
-  const clientSecret = 'WPL_AP1.CRuOmRS7taxeaOdp.OafIpQ==';
+  const clientID = '786qjd4hbvjdov';
+  const clientSecret = 'WPL_AP1.yn3cBc7FHReVqXtj.dYTxcA==';
   const redirectUri = 'https://br-backend-server.vercel.app/auth/linkedin/callback';
 
   const tokenUrl = 'https://www.linkedin.com/oauth/v2/accessToken';
