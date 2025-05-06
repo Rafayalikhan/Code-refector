@@ -331,54 +331,105 @@ app.get('/auth/linkedin', (req, res) => {
 // });
 
 
-// // Handle the LinkedIn callback and exchange the code for tokens
-app.get('/auth/linkedin/callback', async (req, res) => {
-  const code = req.query.code;
-  const state = req.query.state;
-
-  console.log(code,"code")
-  console.log(state,"state")
-  // Validate state
-  // if (!state || state !== req.session.state) {
-  //   return res.status(400).send('State parameter mismatch.');
-  // }
-
-    const clientID = '78wp5tgmqcpdlc';
-    const clientSecret = 'WPL_AP1.CRuOmRS7taxeaOdp.OafIpQ==';
-    const redirectUri = 'https://bimrely-frontend-nextjs.vercel.app/api/auth/callback/linkedin';
-
-
-  const tokenUrl = 'https://www.linkedin.com/oauth/v2/accessToken';
-  const tokenParams = new URLSearchParams({
-    grant_type: 'authorization_code',
-    code: code,
-    redirect_uri: redirectUri,
-    client_id: clientID,
-    client_secret: clientSecret
-  });
-
+app.post('/auth/linkedin/callback', async (req, res) => {
   try {
-    const response = await axios.post(tokenUrl, tokenParams.toString(), {
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+    const authHeader = req.headers['authorization'];
+    const accessToken = authHeader && authHeader.split(' ')[1];
+    
+    if (!accessToken) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    // Get LinkedIn profile
+    const profileResponse = await axios.get('https://api.linkedin.com/v2/userinfo', {
+      headers: {
+        'Authorization': `Bearer ${accessToken}`
+      }
+    });
+    
+    const profile = profileResponse.data;
+    
+    // Save or update user in your database
+    const user = await User.findOneAndUpdate(
+      { linkedinId: profile.sub },
+      {
+        linkedinId: profile.sub,
+        displayName: profile.name,
+        email: profile.email,
+        firstName: profile.given_name,
+        lastName: profile.family_name,
+      },
+      { upsert: true, new: true }
+    );
+
+    // Generate JWT token
+    const token = jwt.sign({ id: user._id, email: user.email }, SECRET_KEY, {
+      expiresIn: '1h',
     });
 
-    const accessToken = response.data.access_token;
-    const profile = await getLinkedInUserProfile(accessToken);
-    const user = await saveUserProfile(profile, accessToken);
-
-  // Generate JWT Token
-  const token = jwt.sign({ id: user._id, email: user.email }, SECRET_KEY, {
-    expiresIn: '1h',
-  });
-  // Redirect to frontend with token
-  res.redirect(
-    `https://bimrely-frontend-nextjs.vercel.app/auth/linkedin/callback?token=${token}&user=${user._id}`
-  );
+    res.json({
+      _id: user._id,
+      displayName: user.displayName,
+      email: user.email,
+      token: token,
+    });
+    
   } catch (error) {
-    console.error('Error during authentication:', error);
-    res.status(500).send('Error during authentication');
+    console.error('LinkedIn callback error:', error);
+    res.status(500).json({ error: 'Authentication failed' });
   }
 });
+
+
+
+// // Handle the LinkedIn callback and exchange the code for tokens
+// app.get('/auth/linkedin/callback', async (req, res) => {
+//   const code = req.query.code;
+//   const state = req.query.state;
+
+//   console.log(code,"code")
+//   console.log(state,"state")
+//   // Validate state
+//   // if (!state || state !== req.session.state) {
+//   //   return res.status(400).send('State parameter mismatch.');
+//   // }
+
+//     const clientID = '78wp5tgmqcpdlc';
+//     const clientSecret = 'WPL_AP1.CRuOmRS7taxeaOdp.OafIpQ==';
+//     const redirectUri = 'https://bimrely-frontend-nextjs.vercel.app/api/auth/callback/linkedin';
+
+
+//   const tokenUrl = 'https://www.linkedin.com/oauth/v2/accessToken';
+//   const tokenParams = new URLSearchParams({
+//     grant_type: 'authorization_code',
+//     code: code,
+//     redirect_uri: redirectUri,
+//     client_id: clientID,
+//     client_secret: clientSecret
+//   });
+
+//   try {
+//     const response = await axios.post(tokenUrl, tokenParams.toString(), {
+//       headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+//     });
+
+//     const accessToken = response.data.access_token;
+//     const profile = await getLinkedInUserProfile(accessToken);
+//     const user = await saveUserProfile(profile, accessToken);
+
+//   // Generate JWT Token
+//   const token = jwt.sign({ id: user._id, email: user.email }, SECRET_KEY, {
+//     expiresIn: '1h',
+//   });
+//   // Redirect to frontend with token
+//   res.redirect(
+//     `https://bimrely-frontend-nextjs.vercel.app/auth/linkedin/callback?token=${token}&user=${user._id}`
+//   );
+//   } catch (error) {
+//     console.error('Error during authentication:', error);
+//     res.status(500).send('Error during authentication');
+//   }
+// });
 
 // // Fetch the user's LinkedIn profile
 async function getLinkedInUserProfile(accessToken) {
