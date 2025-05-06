@@ -290,9 +290,9 @@ app.get('/auth/linkedin', (req, res) => {
 app.get('/auth/linkedin/callback', async (req, res) => {
   try {
     const code = req.query.code;
-    const clientID = '786qjd4hbvjdov';
-    const clientSecret = 'WPL_AP1.yn3cBc7FHReVqXtj.dYTxcA==';
-    const redirectUri = 'https://br-backend-server.vercel.app/auth/linkedin/callback';
+    const clientID = '78wp5tgmqcpdlc';
+    const clientSecret = 'WPL_AP1.CRuOmRS7taxeaOdp.OafIpQ==';
+    const redirectUri = 'https://bimrely-frontend-nextjs.vercel.app/api/auth/callback/linkedin';
 
     // Exchange code for access token
     const tokenUrl = 'https://www.linkedin.com/oauth/v2/accessToken';
