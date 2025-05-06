@@ -347,38 +347,126 @@ app.post('/auth/linkedin/callback', async (req, res) => {
       }
     });
     
-    const profile = profileResponse.data;
+    const linkedInProfile = profileResponse.data;
     
-    // Save or update user in your database
+    // 1. Create or update User
     const user = await User.findOneAndUpdate(
-      { linkedinId: profile.sub },
+      { linkedinId: linkedInProfile.sub },
       {
-        linkedinId: profile.sub,
-        displayName: profile.name,
-        email: profile.email,
-        firstName: profile.given_name,
-        lastName: profile.family_name,
+        linkedinId: linkedInProfile.sub,
+        displayName: linkedInProfile.name,
+        email: linkedInProfile.email,
+        firstName: linkedInProfile.given_name,
+        lastName: linkedInProfile.family_name,
+        authProvider: 'linkedin',
+        isVerified: true
       },
       { upsert: true, new: true }
     );
 
+    // 2. Create or update Profile for the user
+    const profileData = {
+      userId: user._id,
+      firstName: linkedInProfile.given_name,
+      lastName: linkedInProfile.family_name,
+      displayName: linkedInProfile.name,
+      email: linkedInProfile.email,
+      profilePicture: linkedInProfile.picture || '',
+      socialLinks: {
+        linkedin: `https://linkedin.com/in/${linkedInProfile.sub}`
+      },
+      bio: '',
+      headline: ''
+    };
+
+    const profile = await Profile.findOneAndUpdate(
+      { userId: user._id },
+      profileData,
+      { upsert: true, new: true }
+    );
+
     // Generate JWT token
-    const token = jwt.sign({ id: user._id, email: user.email }, SECRET_KEY, {
-      expiresIn: '1h',
-    });
+    const token = jwt.sign(
+      { 
+        id: user._id, 
+        email: user.email,
+        profileId: profile._id 
+      }, 
+      SECRET_KEY, 
+      { expiresIn: '1h' }
+    );
 
     res.json({
       _id: user._id,
       displayName: user.displayName,
       email: user.email,
       token: token,
+      profile: {
+        id: profile._id,
+        firstName: profile.firstName,
+        lastName: profile.lastName,
+        displayName: profile.displayName
+      }
     });
     
   } catch (error) {
     console.error('LinkedIn callback error:', error);
-    res.status(500).json({ error: 'Authentication failed' });
+    res.status(500).json({ 
+      error: 'Authentication failed',
+      details: error.message 
+    });
   }
 });
+
+
+// app.post('/auth/linkedin/callback', async (req, res) => {
+//   try {
+//     const authHeader = req.headers['authorization'];
+//     const accessToken = authHeader && authHeader.split(' ')[1];
+    
+//     if (!accessToken) {
+//       return res.status(401).json({ error: 'Unauthorized' });
+//     }
+
+//     // Get LinkedIn profile
+//     const profileResponse = await axios.get('https://api.linkedin.com/v2/userinfo', {
+//       headers: {
+//         'Authorization': `Bearer ${accessToken}`
+//       }
+//     });
+    
+//     const profile = profileResponse.data;
+    
+//     // Save or update user in your database
+//     const user = await User.findOneAndUpdate(
+//       { linkedinId: profile.sub },
+//       {
+//         linkedinId: profile.sub,
+//         displayName: profile.name,
+//         email: profile.email,
+//         firstName: profile.given_name,
+//         lastName: profile.family_name,
+//       },
+//       { upsert: true, new: true }
+//     );
+
+//     // Generate JWT token
+//     const token = jwt.sign({ id: user._id, email: user.email }, SECRET_KEY, {
+//       expiresIn: '1h',
+//     });
+
+//     res.json({
+//       _id: user._id,
+//       displayName: user.displayName,
+//       email: user.email,
+//       token: token,
+//     });
+    
+//   } catch (error) {
+//     console.error('LinkedIn callback error:', error);
+//     res.status(500).json({ error: 'Authentication failed' });
+//   }
+// });
 
 
 
