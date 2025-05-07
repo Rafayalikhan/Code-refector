@@ -371,12 +371,12 @@ app.post('/auth/linkedin/callback', async (req, res) => {
       lastName: linkedInProfile.family_name,
       displayName: linkedInProfile.name,
       email: linkedInProfile.email,
-      profilePicture: linkedInProfile.picture || '',
-      socialLinks: {
-        linkedin: `https://linkedin.com/in/${linkedInProfile.sub}`
-      },
-      bio: '',
-      headline: ''
+      // profilePicture: linkedInProfile.picture || '',
+      // socialLinks: {
+      //   linkedin: `https://linkedin.com/in/${linkedInProfile.sub}`
+      // },
+      // bio: '',
+      // headline: ''
     };
 
     const profile = await Profile.findOneAndUpdate(
@@ -393,7 +393,7 @@ app.post('/auth/linkedin/callback', async (req, res) => {
         profileId: profile._id 
       }, 
       SECRET_KEY, 
-      { expiresIn: '1h' }
+      { expiresIn: '24h' }
     );
 
     res.json({
