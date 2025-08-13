@@ -4727,15 +4727,14 @@ export const getAllapi = async(req,res)=>{
 
 }
 
-
-
 export const fetchAndSaveJobs = async (req, res) => {
-  const searchTerm = req.query.term;
+  const searchTerm = req.params.term;
   const location = req.query.location;
 
   try {
     const response = await axios.get('https://jsearch.p.rapidapi.com/search', {
-      params: {
+      
+ params: {
         query: searchTerm,
         location: location,
         page: '1',
@@ -4746,10 +4745,12 @@ export const fetchAndSaveJobs = async (req, res) => {
         'X-RapidAPI-Host': 'jsearch.p.rapidapi.com',
       },
 
+
     });
 
     const jobs = response.data.data.map(job => ({
-      job_id: job.id,
+    
+  job_id: job.id,
       job_title: job.job_title,
       employer_name: job.employer_name,
       employer_logo: job.employer_logo,
@@ -4761,16 +4762,76 @@ export const fetchAndSaveJobs = async (req, res) => {
       job_employment_type: job.job_employment_type,
       job_description: job.job_description,
       job_apply_link: job.job_apply_link,
+
     }));
 
-    await JobApi.insertMany(jobs);
+    // Check for existing jobs
+    const existingJobIds = (await JobApi.find({ 
+      job_id: { $in: jobs.map(j => j.job_id) } 
+    }).select('job_id -_id')).map(j => j.job_id);
 
-    res.status(200).json({ message: 'Jobs fetched and saved successfully',jobs});
+    // Filter out duplicates
+    const newJobs = jobs.filter(job => !existingJobIds.includes(job.job_id));
+
+    if (newJobs.length > 0) {
+      await JobApi.insertMany(newJobs);
+    }
+
+    res.status(200).json({ 
+      message: 'Jobs processed successfully',
+      insertedCount: newJobs.length,
+      duplicates: jobs.length - newJobs.length,
+      totalJobs: jobs.length
+    });
+
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: 'Error fetching and saving jobs', error });
   }
 };
+
+// export const fetchAndSaveJobs = async (req, res) => {
+//   const searchTerm = req.query.term;
+//   const location = req.query.location;
+
+//   try {
+//     const response = await axios.get('https://jsearch.p.rapidapi.com/search', {
+//       params: {
+//         query: searchTerm,
+//         location: location,
+//         page: '1',
+//         num_pages: '1',
+//       },
+//       headers: {
+//         'X-RapidAPI-Key': 'e98e90d379mshe0700d7a1db3f40p17f022jsn8da99719078c',
+//         'X-RapidAPI-Host': 'jsearch.p.rapidapi.com',
+//       },
+
+//     });
+
+//     const jobs = response.data.data.map(job => ({
+//       job_id: job.id,
+//       job_title: job.job_title,
+//       employer_name: job.employer_name,
+//       employer_logo: job.employer_logo,
+//       job_city: job.job_city,
+//       job_country: job.job_country,
+//       job_posted_at_datetime_utc: job.job_posted_at_datetime_utc,
+//       job_max_salary: job.job_max_salary,
+//       job_publisher: job.job_publisher,
+//       job_employment_type: job.job_employment_type,
+//       job_description: job.job_description,
+//       job_apply_link: job.job_apply_link,
+//     }));
+
+//     await JobApi.insertMany(jobs);
+
+//     res.status(200).json({ message: 'Jobs fetched and saved successfully',jobs});
+//   } catch (error) {
+//     console.error(error);
+//     res.status(500).json({ message: 'Error fetching and saving jobs', error });
+//   }
+// };
 
 export const getAllApiJobs = async (req, res) => {
   try {
