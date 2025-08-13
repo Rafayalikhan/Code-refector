@@ -4727,149 +4727,149 @@ export const getAllapi = async(req,res)=>{
 
 }
 
-export const fetchAndSaveJobs = async (req, res) => {
-  const searchTerm = req.params.term;
-  const location = req.query.location;
-
-  // Validate input parameters
-  if (!searchTerm) {
-    return res.status(400).json({ message: 'Search term is required' });
-  }
-
-  try {
-    // 1. Fetch jobs from JSearch API
-    const response = await axios.get('https://jsearch.p.rapidapi.com/search', {
-      params: {
-        query: `${searchTerm} ${location ? `in ${location}` : ''}`,
-        page: '1',
-        num_pages: '1',
-      },
-      headers: {
-        'X-RapidAPI-Key': process.env.RAPIDAPI_KEY || 'e98e90d379mshe0700d7a1db3f40p17f022jsn8da99719078c',
-        'X-RapidAPI-Host': 'jsearch.p.rapidapi.com'
-      },
-      timeout: 10000 // 10 seconds timeout
-    });
-
-    // 2. Transform API response
-    const jobs = response.data.data.map(job => ({
-      job_id: job.job_id,
-      job_title: job.job_title,
-      employer_name: job.employer_name,
-      employer_logo: job.employer_logo || null, // Fixed typo from your code
-      job_city: job.job_city,
-      job_country: job.job_country,
-      job_posted_at_datetime_utc: job.job_posted_at_datetime_utc,
-      job_max_salary: job.job_max_salary || null,
-      job_publisher: job.job_publisher,
-      job_employment_type: job.job_employment_type,
-      job_description: job.job_description,
-      job_apply_link: job.job_apply_link,
-      search_term: searchTerm.toLowerCase(),
-      location: location ? location.toLowerCase() : null,
-      last_updated: new Date()
-    }));
-
-    // 3. Efficiently handle duplicates using bulkWrite
-    const bulkOperations = jobs.map(job => ({
-      updateOne: {
-        filter: { job_id: job.job_id },
-        update: { 
-          $setOnInsert: job,
-          $set: { last_updated: new Date() } // Always update this field
-        },
-        upsert: true
-      }
-    }));
-
-    // 4. Execute bulk operation
-    const result = await JobApi.bulkWrite(bulkOperations);
-
-    // 5. Prepare response
-    const responseData = {
-      success: true,
-      total_jobs_found: jobs.length,
-      new_jobs_added: result.upsertedCount,
-      existing_jobs_updated: result.modifiedCount,
-      duplicates_skipped: jobs.length - (result.upsertedCount + result.modifiedCount),
-      search_metadata: {
-        term: searchTerm,
-        location: location || 'not specified',
-        timestamp: new Date().toISOString()
-      }
-    };
-
-    res.status(200).json(responseData);
-
-  } catch (error) {
-    console.error('Job search error:', error);
-
-    // Handle different error scenarios
-    let statusCode = 500;
-    let errorMessage = 'Failed to fetch and save jobs';
-
-    if (error.response) {
-      // API responded with error status
-      statusCode = error.response.status;
-      errorMessage = error.response.data.message || `JSearch API error: ${statusCode}`;
-    } else if (error.request) {
-      // No response received
-      errorMessage = 'No response received from JSearch API';
-    } else if (error.code === 'ECONNABORTED') {
-      errorMessage = 'Request to JSearch API timed out';
-    } else if (error.name === 'MongoError') {
-      errorMessage = 'Database operation failed';
-    }
-
-    res.status(statusCode).json({
-      success: false,
-      message: errorMessage,
-      error: process.env.NODE_ENV === 'development' ? error.message : undefined
-    });
-  }
-};
 // export const fetchAndSaveJobs = async (req, res) => {
-//   const searchTerm = req.query.term;
+//   const searchTerm = req.params.term;
 //   const location = req.query.location;
 
+//   // Validate input parameters
+//   if (!searchTerm) {
+//     return res.status(400).json({ message: 'Search term is required' });
+//   }
+
 //   try {
+//     // 1. Fetch jobs from JSearch API
 //     const response = await axios.get('https://jsearch.p.rapidapi.com/search', {
 //       params: {
-//         query: searchTerm,
-//         location: location,
+//         query: `${searchTerm} ${location ? `in ${location}` : ''}`,
 //         page: '1',
 //         num_pages: '1',
 //       },
 //       headers: {
-//         'X-RapidAPI-Key': 'e98e90d379mshe0700d7a1db3f40p17f022jsn8da99719078c',
-//         'X-RapidAPI-Host': 'jsearch.p.rapidapi.com',
+//         'X-RapidAPI-Key': process.env.RAPIDAPI_KEY || 'e98e90d379mshe0700d7a1db3f40p17f022jsn8da99719078c',
+//         'X-RapidAPI-Host': 'jsearch.p.rapidapi.com'
 //       },
-
+//       timeout: 10000 // 10 seconds timeout
 //     });
 
+//     // 2. Transform API response
 //     const jobs = response.data.data.map(job => ({
-//       job_id: job.id,
+//       job_id: job.job_id,
 //       job_title: job.job_title,
 //       employer_name: job.employer_name,
-//       employer_logo: job.employer_logo,
+//       employer_logo: job.employer_logo || null, // Fixed typo from your code
 //       job_city: job.job_city,
 //       job_country: job.job_country,
 //       job_posted_at_datetime_utc: job.job_posted_at_datetime_utc,
-//       job_max_salary: job.job_max_salary,
+//       job_max_salary: job.job_max_salary || null,
 //       job_publisher: job.job_publisher,
 //       job_employment_type: job.job_employment_type,
 //       job_description: job.job_description,
 //       job_apply_link: job.job_apply_link,
+//       search_term: searchTerm.toLowerCase(),
+//       location: location ? location.toLowerCase() : null,
+//       last_updated: new Date()
 //     }));
 
-//     await JobApi.insertMany(jobs);
+//     // 3. Efficiently handle duplicates using bulkWrite
+//     const bulkOperations = jobs.map(job => ({
+//       updateOne: {
+//         filter: { job_id: job.job_id },
+//         update: { 
+//           $setOnInsert: job,
+//           $set: { last_updated: new Date() } // Always update this field
+//         },
+//         upsert: true
+//       }
+//     }));
 
-//     res.status(200).json({ message: 'Jobs fetched and saved successfully',jobs});
+//     // 4. Execute bulk operation
+//     const result = await JobApi.bulkWrite(bulkOperations);
+
+//     // 5. Prepare response
+//     const responseData = {
+//       success: true,
+//       total_jobs_found: jobs.length,
+//       new_jobs_added: result.upsertedCount,
+//       existing_jobs_updated: result.modifiedCount,
+//       duplicates_skipped: jobs.length - (result.upsertedCount + result.modifiedCount),
+//       search_metadata: {
+//         term: searchTerm,
+//         location: location || 'not specified',
+//         timestamp: new Date().toISOString()
+//       }
+//     };
+
+//     res.status(200).json(responseData);
+
 //   } catch (error) {
-//     console.error(error);
-//     res.status(500).json({ message: 'Error fetching and saving jobs', error });
+//     console.error('Job search error:', error);
+
+//     // Handle different error scenarios
+//     let statusCode = 500;
+//     let errorMessage = 'Failed to fetch and save jobs';
+
+//     if (error.response) {
+//       // API responded with error status
+//       statusCode = error.response.status;
+//       errorMessage = error.response.data.message || `JSearch API error: ${statusCode}`;
+//     } else if (error.request) {
+//       // No response received
+//       errorMessage = 'No response received from JSearch API';
+//     } else if (error.code === 'ECONNABORTED') {
+//       errorMessage = 'Request to JSearch API timed out';
+//     } else if (error.name === 'MongoError') {
+//       errorMessage = 'Database operation failed';
+//     }
+
+//     res.status(statusCode).json({
+//       success: false,
+//       message: errorMessage,
+//       error: process.env.NODE_ENV === 'development' ? error.message : undefined
+//     });
 //   }
 // };
+export const fetchAndSaveJobs = async (req, res) => {
+  const searchTerm = req.query.term;
+  const location = req.query.location;
+
+  try {
+    const response = await axios.get('https://jsearch.p.rapidapi.com/search', {
+      params: {
+        query: searchTerm,
+        location: location,
+        page: '1',
+        num_pages: '1',
+      },
+      headers: {
+        'X-RapidAPI-Key': 'e98e90d379mshe0700d7a1db3f40p17f022jsn8da99719078c',
+        'X-RapidAPI-Host': 'jsearch.p.rapidapi.com',
+      },
+
+    });
+
+    const jobs = response.data.data.map(job => ({
+      job_id: job.id,
+      job_title: job.job_title,
+      employer_name: job.employer_name,
+      employer_logo: job.employer_logo,
+      job_city: job.job_city,
+      job_country: job.job_country,
+      job_posted_at_datetime_utc: job.job_posted_at_datetime_utc,
+      job_max_salary: job.job_max_salary,
+      job_publisher: job.job_publisher,
+      job_employment_type: job.job_employment_type,
+      job_description: job.job_description,
+      job_apply_link: job.job_apply_link,
+    }));
+
+    await JobApi.insertMany(jobs);
+
+    res.status(200).json({ message: 'Jobs fetched and saved successfully',jobs});
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Error fetching and saving jobs', error });
+  }
+};
 
 export const getAllApiJobs = async (req, res) => {
   try {
