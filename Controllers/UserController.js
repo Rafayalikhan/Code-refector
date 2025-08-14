@@ -7,9 +7,9 @@ import crypto from 'crypto';
 import nodemailer from 'nodemailer'
 import { Article } from "../Models/article.js";
 import { Feedback } from "../Models/feedback.js";
-import axios from 'axios';
+// import axios from 'axios';
 import { Resend } from 'resend';
-
+import axios from 'axios/lib/adapters/fetch';
 
 
 
