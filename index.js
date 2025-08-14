@@ -13,7 +13,7 @@ import { Profile } from './Models/userprofile.js';
 import session from 'express-session';
 import jwt from "jsonwebtoken"
 // import axios from 'axios';
-import axios from 'axios/lib/adapters/fetch';
+import fetchAdapter from 'axios/lib/adapters/fetch';
 
 
 const SECRET_KEY = "SECRET";
@@ -342,7 +342,7 @@ app.post('/auth/linkedin/callback', async (req, res) => {
     }
 
     // Get LinkedIn profile
-    const profileResponse = await axios.get('https://api.linkedin.com/v2/userinfo', {
+    const profileResponse = await fetchAdapter.get('https://api.linkedin.com/v2/userinfo', {
       headers: {
         'Authorization': `Bearer ${accessToken}`
       }
