@@ -13,7 +13,8 @@ import { Profile } from './Models/userprofile.js';
 import session from 'express-session';
 import jwt from "jsonwebtoken"
 // import axios from 'axios';
-import fetchAdapter from 'axios/lib/adapters/fetch';
+import fetchAdapter from 'axios/adapters/fetch';
+
 
 
 const SECRET_KEY = "SECRET";
