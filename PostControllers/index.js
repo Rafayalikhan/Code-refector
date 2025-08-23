@@ -70,7 +70,7 @@ import {
   getJobSuggestions,
   getLocationSuggestions,
   getRapidjobs,
-  fetchAndSaveJobs,
+  // fetchAndSaveJobs,
   uploadProfilePic,
   getAllapi
 
@@ -81,7 +81,8 @@ import {
 // import passport from '../middleware/linkedInAuth.js';
 import { CloudinaryStorage } from 'multer-storage-cloudinary';
 import cloudinary from '../cloudinary/cloudinaryConfig.js';
-
+import {fetchAndSaveJobs} from "../jobFetcher.js"
+import {deleteOldJobs} from "../jobCleaner.js"
 import { auth } from "../middleware/auth.js";
 import {authenticateApiKey } from "../middleware/apikeyAuth.js";
 import path from "path";
@@ -425,7 +426,24 @@ router.post('/search-libary/:query' , auth, searchLibaryData);
 
 // Search for jobs //
 // router.get('/search-job/:term' , auth,getRapidjobs);
-router.get('/search-job/:term' ,fetchAndSaveJobs);
+// router.get('/search-job/:term' ,fetchAndSaveJobs);
+router.get('/jobs/fetch-now', async (req, res) => {
+  try {
+    await fetchAndSaveJobs();
+    res.json({ success: true, message: 'Manual job fetch completed' });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.get('/jobs/clean-now', async (req, res) => {
+  try {
+    const deletedCount = await deleteOldJobs();
+    res.json({ success: true, deletedCount });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
 
 router.get('/job-suggestions', getJobSuggestions); // New route for job suggestions
 
