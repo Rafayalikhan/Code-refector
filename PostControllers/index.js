@@ -72,8 +72,10 @@ import {
   getRapidjobs,
   // fetchAndSaveJobs,
   uploadProfilePic,
-  getAllapi
-
+  getAllapi,
+  getUniqueJobTitles,
+  getUniqueLocations,
+  getUniqueCountries
 
 
 } from "../PostControllers/postController.js";
@@ -454,6 +456,10 @@ router.get('/location-suggestions', getLocationSuggestions);
 
 // router.get('/search-job/:term', getRapidjobs);
 router.get('/get-all-jobs',auth, getAllApiJobs);
+
+router.get('/job-titles',auth, getUniqueJobTitles);
+router.get('/job-locations',auth, getUniqueLocations);
+router.get('/job-countries', auth,getUniqueCountries);
 router.get('/search-jobs',auth, searchJobsInDB); 
 
 
