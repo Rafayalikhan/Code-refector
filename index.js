@@ -13,6 +13,10 @@ import { Profile } from './Models/userprofile.js';
 import session from 'express-session';
 import jwt from "jsonwebtoken"
 import axios from "axios";
+import cron from 'node-cron';
+import { fetchAndSaveJobs } from './jobFetcher.js';
+import { deleteOldJobs } from './jobCleaner.js';
+
 
 
 const SECRET_KEY = "SECRET";
@@ -53,6 +57,22 @@ app.get('/', (req, res) => {
   res.send('Welcome to Node Babel');
   console.log("running");
 });
+
+
+
+// Monday, Wednesday, Friday ko 9 AM job fetch
+cron.schedule('0 9 * * 1,3,5', async () => {
+  console.log(' Monday/Wednesday/Friday 9 AM: Auto-fetching jobs...');
+  await fetchAndSaveJobs();
+});
+
+// Daily midnight cleanup
+cron.schedule('0 0 * * *', async () => {
+  console.log('🧹 Daily midnight: Cleaning old jobs...');
+  await deleteOldJobs();
+});
+
+console.log('✅ Job scheduler started in index.js');
 
 
 // In your Express backend (authRoutes.js)

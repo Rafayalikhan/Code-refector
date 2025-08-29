@@ -207,7 +207,7 @@ export const fetchAndSaveJobs = async () => {
               num_pages: '1',
             },
             headers: {
-              'X-RapidAPI-Key': process.env.RAPIDAPI_KEY || '92295473bdmshc93036db78abee1p181cafjsn9260fac6ccef',
+              'X-RapidAPI-Key': process.env.RAPIDAPI_KEY || '622e902bd8msh1139c0b10a4db77p1b98c8jsn7ff60b995272',
               'X-RapidAPI-Host': 'jsearch.p.rapidapi.com'
             },
             timeout: 15000
