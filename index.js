@@ -16,7 +16,9 @@ import jwt from "jsonwebtoken"
 import cron from 'node-cron';
 import { fetchAndSaveJobs } from './jobFetcher.js';
 import { deleteOldJobs } from './jobCleaner.js';
-
+import client from '../BR_Backend_server/axios-config.js'
+// import axios from "axios";
+import httpAdapter from "axios/lib/adapters/http.js";
 
 
 const SECRET_KEY = "SECRET";
@@ -543,7 +545,7 @@ app.post('/auth/linkedin/callback', async (req, res) => {
 async function getLinkedInUserProfile(accessToken) {
   const profileUrl = 'https://api.linkedin.com/v2/userinfo';
   try {
-    const response = await axios.get(profileUrl, {
+    const response = await client.get(profileUrl, {
       headers: { 'Authorization': `Bearer ${accessToken}` }
     });
     return response.data;
