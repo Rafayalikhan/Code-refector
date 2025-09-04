@@ -1,5 +1,6 @@
 import { Router } from "express";
 import multer from "multer";
+import { JobApi } from "../Models/apiJobs.js";
 import {
   getallArticle,
   createArticle,
@@ -435,6 +436,27 @@ router.get('/jobs/fetch-now', async (req, res) => {
     res.json({ success: true, message: 'Manual job fetch completed' });
   } catch (error) {
     res.status(500).json({ error: error.message });
+  }
+});
+
+
+
+// backend/routes/jobRoutes.js
+router.get('/job/:id', async (req, res) => {
+  try {
+    const job = await JobApi.findById(req.params.id);
+    
+    if (!job) {
+      return res.status(404).json({ message: 'Job not found' });
+    }
+    
+    // Frontend URL redirect ke liye
+    const frontendUrl = `https://bimrely-frontend-nextjs.vercel.app/feed/jobs#job-${job._id}`;
+    res.redirect(frontendUrl);
+    
+  } catch (error) {
+    console.error('Error fetching job:', error);
+    res.status(500).json({ message: 'Error fetching job', error });
   }
 });
 
