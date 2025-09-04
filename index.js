@@ -12,13 +12,11 @@ import { User } from './Models/userModel.js';
 import { Profile } from './Models/userprofile.js';
 import session from 'express-session';
 import jwt from "jsonwebtoken"
-// import axios from "axios";
+import axios from "axios";
 import cron from 'node-cron';
 import { fetchAndSaveJobs } from './jobFetcher.js';
 import { deleteOldJobs } from './jobCleaner.js';
-// import client from '../BR_Backend_server/axios-config.js'
-// import axios from "axios";
-import httpAdapter from "axios/lib/adapters/http.js";
+
 
 
 const SECRET_KEY = "SECRET";
@@ -120,13 +118,13 @@ app.post('/auth/social-login', async (req, res) => {
     let verifiedProfile;
     try {
       if (provider === 'google') {
-        const { data } = await httpAdapter.get(
+        const { data } = await axios.get(
           'https://www.googleapis.com/oauth2/v3/userinfo',
           { headers: { Authorization: `Bearer ${accessToken}` } }
         );
         verifiedProfile = data;
       } else if (provider === 'linkedin') {
-        const { data } = await httpAdapter.get(
+        const { data } = await axios.get(
           'https://api.linkedin.com/v2/userinfo',
           { headers: { Authorization: `Bearer ${accessToken}` } }
         );
@@ -363,7 +361,7 @@ app.post('/auth/linkedin/callback', async (req, res) => {
     }
 
     // Get LinkedIn profile
-    const profileResponse = await httpAdapter.get('https://api.linkedin.com/v2/userinfo', {
+    const profileResponse = await axios.get('https://api.linkedin.com/v2/userinfo', {
       headers: {
         'Authorization': `Bearer ${accessToken}`
       }
@@ -545,7 +543,7 @@ app.post('/auth/linkedin/callback', async (req, res) => {
 async function getLinkedInUserProfile(accessToken) {
   const profileUrl = 'https://api.linkedin.com/v2/userinfo';
   try {
-    const response = await httpAdapter.get(profileUrl, {
+    const response = await axios.get(profileUrl, {
       headers: { 'Authorization': `Bearer ${accessToken}` }
     });
     return response.data;
@@ -666,12 +664,12 @@ app.post('/auth/social-login', async (req, res) => {
     // Verify the social token (optional but recommended)
     let verifiedProfile;
     if (provider === 'google') {
-      const { data } = await httpAdapter.get(
+      const { data } = await axios.get(
         `https://www.googleapis.com/oauth2/v3/userinfo?access_token=${accessToken}`
       );
       verifiedProfile = data;
     } else if (provider === 'linkedin') {
-      const { data } = await httpAdapter.get('https://api.linkedin.com/v2/userinfo', {
+      const { data } = await axios.get('https://api.linkedin.com/v2/userinfo', {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
       verifiedProfile = data;

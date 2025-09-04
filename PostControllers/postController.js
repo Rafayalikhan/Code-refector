@@ -17,9 +17,7 @@ import { v2 as cloudinary } from 'cloudinary';
 // import  pusher  from '../index.js';
 import Pusher from 'pusher';
 // import {emitLikeNotification,emitCommentNotification} from "../Socket/socket.js"
-// import axios from "axios";
 import axios from "axios";
-import httpAdapter from "axios/lib/adapters/http.js";
 
 // import { Configuration, OpenAIApi } from 'openai';
 // import { Configuration, OpenAIApi } from "openai"
