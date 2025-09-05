@@ -441,7 +441,34 @@ router.get('/jobs/fetch-now', async (req, res) => {
 
 
 
-router.get('/job/:id', GetJobApi);
+// router.get('/job/:id', GetJobApi);
+
+
+router.get('/job/:id', async (req, res) => {
+  try {
+    const jobId = req.params.id;
+    
+    // Sabse pehle job_id se try karo
+    let job = await JobApi.findOne({ job_id: jobId });
+    
+    // Agar nahi mila aur ObjectId valid hai toh _id se try karo
+    if (!job && mongoose.Types.ObjectId.isValid(jobId)) {
+      job = await JobApi.findById(jobId);
+    }
+    
+    if (!job) {
+      return res.status(404).json({ 
+        message: 'Job not found',
+        suggestion: 'Use /api/post/test-jobs to see available jobs'
+      });
+    }
+    
+    res.redirect(`https://bimrely-frontend-nextjs.vercel.app/feed/jobs#job-${job._id}`);
+    
+  } catch (error) {
+    res.status(500).json({ message: 'Error fetching job', error });
+  }
+});
 
 // backend/routes/jobRoutes.js
 // router.get('/job/:id', async (req, res) => {
