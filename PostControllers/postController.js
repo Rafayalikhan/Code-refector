@@ -1917,6 +1917,24 @@ export const fetchSharedJobs = async (req, res) => {
 };
 
 
+export const GetJobApi = async (req, res) => {
+  try {
+    const job = await JobApi.findById(req.params.id);
+    
+    if (!job) {
+      return res.status(404).json({ message: 'Job not found' });
+    }
+    
+    // Frontend URL redirect ke liye
+    const frontendUrl = `https://bimrely-frontend-nextjs.vercel.app/feed/jobs#job-${job._id}`;
+    res.redirect(frontendUrl);
+    
+  } catch (error) {
+    console.error('Error fetching job:', error);
+    res.status(500).json({ message: 'Error fetching job', error });
+  }
+}
+
 
 export const shareJob = async (req, res) => {
   try {
