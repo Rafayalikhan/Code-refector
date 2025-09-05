@@ -440,9 +440,8 @@ router.get('/jobs/fetch-now', async (req, res) => {
 });
 
 
-
 // backend/routes/jobRoutes.js
-router.get('/job/:id', async (req, res) => {
+router.get('/post/job/:id', async (req, res) => {
   try {
     const job = await JobApi.findById(req.params.id);
     
@@ -459,6 +458,25 @@ router.get('/job/:id', async (req, res) => {
     res.status(500).json({ message: 'Error fetching job', error });
   }
 });
+
+// // backend/routes/jobRoutes.js
+// router.get('/job/:id', async (req, res) => {
+//   try {
+//     const job = await JobApi.findById(req.params.id);
+    
+//     if (!job) {
+//       return res.status(404).json({ message: 'Job not found' });
+//     }
+    
+//     // Frontend URL redirect ke liye
+//     const frontendUrl = `https://bimrely-frontend-nextjs.vercel.app/feed/jobs#job-${job._id}`;
+//     res.redirect(frontendUrl);
+    
+//   } catch (error) {
+//     console.error('Error fetching job:', error);
+//     res.status(500).json({ message: 'Error fetching job', error });
+//   }
+// });
 
 router.get('/jobs/clean-now', async (req, res) => {
   try {
