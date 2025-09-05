@@ -441,7 +441,7 @@ router.get('/jobs/fetch-now', async (req, res) => {
 
 
 // backend/routes/jobRoutes.js
-router.get('/post/job/:id', async (req, res) => {
+router.get('/job/:id', async (req, res) => {
   try {
     const job = await JobApi.findById(req.params.id);
     
