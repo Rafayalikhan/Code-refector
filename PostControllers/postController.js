@@ -4714,6 +4714,41 @@ export const getLibary = async (req, res) => {
 }
   
 
+export const getGroupedLocations = async (req, res) => {
+  try {
+    // Countries aur cities grouped data
+    const groupedData = await JobApi.aggregate([
+      {
+        $group: {
+          _id: '$job_country',
+          cities: { $addToSet: '$job_city' }
+        }
+      },
+      {
+        $match: {
+          _id: { $ne: null, $ne: '' }
+        }
+      },
+      {
+        $sort: { _id: 1 }
+      }
+    ]);
+
+    // Format data properly
+    const formattedData = groupedData.map(group => ({
+      country: group._id,
+      cities: group.cities.filter(city => city && city.trim() !== '').sort()
+    }));
+
+    res.status(200).json(formattedData);
+  } catch (error) {
+    console.error('Error fetching grouped locations:', error);
+    res.status(500).json({ message: 'Error fetching locations', error });
+  }
+};
+
+
+
 
 export const getAllapi = async(req,res)=>{
   try {

@@ -77,6 +77,7 @@ import {
   getUniqueJobTitles,
   getUniqueLocations,
   getUniqueCountries,
+  getGroupedLocations,
  GetJobApi,
 
 } from "../PostControllers/postController.js";
@@ -405,7 +406,7 @@ router.post('/articles/:articleId/comments/:commentId/replies/:replyId',auth, ne
 // Like an Learn
 
 
-
+router.get('/grouped-locations', auth, getGroupedLocations);
 
 router.get('/getJobs-api' ,auth,getAllapi);
 
