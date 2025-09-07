@@ -4983,19 +4983,10 @@ export const searchJobsInDB = async (req, res) => {
       query.job_city = { $regex: location, $options: 'i' };
     }
 
-    if (country && country !== 'all') {
-      // Broad search for UK-related terms
-      query.job_country = {
-        $in: [
-          new RegExp(`^${country}$`, 'i'),
-          new RegExp('United Kingdom', 'i'),
-          new RegExp('^UK$', 'i'),
-          new RegExp('^U\\.?K\\.?$', 'i'),
-          new RegExp('Britain', 'i'),
-          new RegExp('Great Britain', 'i')
-        ]
-      };
+      if (country && country !== 'all') {
+      query.job_city = { $regex: location, $options: 'i' };
     }
+
 
     console.log('Final query:', JSON.stringify(query));
 
