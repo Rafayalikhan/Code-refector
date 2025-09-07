@@ -4952,7 +4952,7 @@ export const searchJobsInDB = async (req, res) => {
 
     console.log('Search Query:', JSON.stringify(query, null, 2));
 
-    const jobs = await JobApi.find(query).sort({ createdAt: -1 });
+    const jobs = await JobApi.find(query).sort({job_posted_at_datetime_utc: -1 });
 
     res.status(200).json(jobs);
   } catch (error) {
