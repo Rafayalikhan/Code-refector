@@ -534,74 +534,7 @@ router.get('/job-countries', auth,getUniqueCountries);
 router.get('/search-jobs',auth, searchJobsInDB); 
 
 
-// backend/routes/jobRoutes.js
-router.get('/debug-country-jobs', async (req, res) => {
-  try {
-    const { country } = req.query;
-    
-    if (!country) {
-      return res.status(400).json({ error: 'Country parameter required' });
-    }
 
-    // Check different variations
-    const variations = [
-      country,
-      country.toLowerCase(),
-      country.toUpperCase(),
-      'United Kingdom',
-      'UK',
-      'U.K.',
-      'U.K',
-      'Britain',
-      'Great Britain'
-    ];
-
-    let allJobs = [];
-    let results = {};
-
-    for (const variation of variations) {
-      const jobs = await JobApi.find({ 
-        job_country: { $regex: variation, $options: 'i' } 
-      });
-      
-      results[variation] = jobs.length;
-      allJobs = [...allJobs, ...jobs];
-    }
-
-    // Get unique jobs
-    const uniqueJobs = allJobs.filter((job, index, self) =>
-      index === self.findIndex(j => j._id.toString() === job._id.toString())
-    );
-
-    // Get all unique countries in database
-    const allCountries = await JobApi.distinct('job_country');
-    const ukRelatedCountries = allCountries.filter(c => 
-      c && typeof c === 'string' && (
-        c.includes('UK') || 
-        c.includes('United') || 
-        c.includes('Britain') ||
-        c.toLowerCase().includes('uk')
-      )
-    );
-
-    res.json({
-      searchCountry: country,
-      resultsByVariation: results,
-      totalUniqueUKJobs: uniqueJobs.length,
-      allUKRelatedCountries: ukRelatedCountries,
-      sampleJobs: uniqueJobs.slice(0, 10).map(job => ({
-        id: job._id,
-        title: job.job_title,
-        country: job.job_country,
-        city: job.job_city,
-        employer: job.employer_name
-      }))
-    });
-
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-});
 
 
 
