@@ -4967,12 +4967,11 @@ export const getUniqueCountries = async (req, res) => {
 };
 
 // Updated search function with better filtering
+
 export const searchJobsInDB = async (req, res) => {
   const { term, location, country } = req.query;
 
   try {
-    console.log('Search request received:', { term, location, country });
-
     const query = {};
 
     if (term && term !== 'all') {
@@ -4983,54 +4982,20 @@ export const searchJobsInDB = async (req, res) => {
       query.job_city = { $regex: location, $options: 'i' };
     }
 
-      if (country && country !== 'all') {
-      query.job_city = { $regex: location, $options: 'i' };
+    if (country && country !== 'all') {
+      query.job_country = { $regex: country, $options: 'i' };
     }
 
+    console.log('Search Query:', JSON.stringify(query, null, 2));
 
-    console.log('Final query:', JSON.stringify(query));
-
-    const jobs = await JobApi.find(query).sort({ job_posted_at_datetime_utc: -1 });
-    
-    console.log(`Found ${jobs.length} jobs`);
-    if (jobs.length > 0) {
-      console.log('Job countries found:', [...new Set(jobs.map(j => j.job_country))]);
-    }
+    const jobs = await JobApi.find(query).sort({job_posted_at_datetime_utc: -1 });
 
     res.status(200).json(jobs);
   } catch (error) {
-    console.error('Search error:', error);
+    console.error(error);
     res.status(500).json({ message: 'Error searching jobs', error });
   }
 };
-// export const searchJobsInDB = async (req, res) => {
-//   const { term, location, country } = req.query;
-
-//   try {
-//     const query = {};
-
-//     if (term && term !== 'all') {
-//       query.job_title = { $regex: term, $options: 'i' };
-//     }
-
-//     if (location && location !== 'all') {
-//       query.job_city = { $regex: location, $options: 'i' };
-//     }
-
-//     if (country && country !== 'all') {
-//       query.job_country = { $regex: country, $options: 'i' };
-//     }
-
-//     console.log('Search Query:', JSON.stringify(query, null, 2));
-
-//     const jobs = await JobApi.find(query).sort({job_posted_at_datetime_utc: -1 });
-
-//     res.status(200).json(jobs);
-//   } catch (error) {
-//     console.error(error);
-//     res.status(500).json({ message: 'Error searching jobs', error });
-//   }
-// };
 
 
 
