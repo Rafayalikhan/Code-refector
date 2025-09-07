@@ -4966,8 +4966,7 @@ export const getUniqueCountries = async (req, res) => {
   }
 };
 
-
-// backend/controllers/jobController.js
+// Updated search function with better filtering
 export const searchJobsInDB = async (req, res) => {
   const { term, location, country } = req.query;
 
@@ -4983,31 +4982,12 @@ export const searchJobsInDB = async (req, res) => {
     }
 
     if (country && country !== 'all') {
-      // Country mapping for better search
-      const countryMappings = {
-        'uk': 'United Kingdom',
-        'u.k.': 'United Kingdom',
-        'united kingdom': 'United Kingdom',
-        'usa': 'United States',
-        'us': 'United States',
-        'u.s.': 'United States',
-        'united states': 'United States',
-        'uae': 'United Arab Emirates',
-        'united arab emirates': 'United Arab Emirates'
-      };
-
-      const searchCountry = country.toLowerCase();
-      const mappedCountry = countryMappings[searchCountry] || country;
-
-      query.job_country = { 
-        $regex: mappedCountry, 
-        $options: 'i' 
-      };
+      query.job_country = { $regex: country, $options: 'i' };
     }
 
     console.log('Search Query:', JSON.stringify(query, null, 2));
 
-    const jobs = await JobApi.find(query).sort({ job_posted_at_datetime_utc: -1 });
+    const jobs = await JobApi.find(query).sort({job_posted_at_datetime_utc: -1 });
 
     res.status(200).json(jobs);
   } catch (error) {
@@ -5015,38 +4995,6 @@ export const searchJobsInDB = async (req, res) => {
     res.status(500).json({ message: 'Error searching jobs', error });
   }
 };
-
-
-
-// Updated search function with better filtering
-// export const searchJobsInDB = async (req, res) => {
-//   const { term, location, country } = req.query;
-
-//   try {
-//     const query = {};
-
-//     if (term && term !== 'all') {
-//       query.job_title = { $regex: term, $options: 'i' };
-//     }
-
-//     if (location && location !== 'all') {
-//       query.job_city = { $regex: location, $options: 'i' };
-//     }
-
-//     if (country && country !== 'all') {
-//       query.job_country = { $regex: country, $options: 'i' };
-//     }
-
-//     console.log('Search Query:', JSON.stringify(query, null, 2));
-
-//     const jobs = await JobApi.find(query).sort({job_posted_at_datetime_utc: -1 });
-
-//     res.status(200).json(jobs);
-//   } catch (error) {
-//     console.error(error);
-//     res.status(500).json({ message: 'Error searching jobs', error });
-//   }
-// };
 
 
 
