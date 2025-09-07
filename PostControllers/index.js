@@ -535,7 +535,7 @@ router.get('/search-jobs',auth, searchJobsInDB);
 
 
 // backend/routes/jobRoutes.js
-router.get('/debug-country-jobs', auth, async (req, res) => {
+router.get('/debug-country-jobs', async (req, res) => {
   try {
     const { country } = req.query;
     
