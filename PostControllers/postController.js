@@ -4938,33 +4938,77 @@ export const getAllApiJobs = async (req, res) => {
 
 export const getUniqueJobTitles = async (req, res) => {
   try {
-    const jobTitles = await JobApi.distinct('job_title');
-    res.status(200).json(jobTitles.filter(title => title && title.trim() !== ''));
+    const jobTitles = await JobApi.distinct("job_title");
+    res.status(200).json(
+      Array.isArray(jobTitles)
+        ? jobTitles.filter((title) => title && title.trim() !== "")
+        : []
+    );
   } catch (error) {
     console.error(error);
-    res.status(500).json({ message: 'Error fetching job titles', error });
+    res.status(500).json({ message: "Error fetching job titles", error });
   }
 };
 
 export const getUniqueLocations = async (req, res) => {
   try {
-    const locations = await JobApi.distinct('job_city');
-    res.status(200).json(locations.filter(loc => loc && loc.trim() !== ''));
+    const locations = await JobApi.distinct("job_city");
+    res.status(200).json(
+      Array.isArray(locations)
+        ? locations.filter((loc) => loc && loc.trim() !== "")
+        : []
+    );
   } catch (error) {
     console.error(error);
-    res.status(500).json({ message: 'Error fetching locations', error });
+    res.status(500).json({ message: "Error fetching locations", error });
   }
 };
 
 export const getUniqueCountries = async (req, res) => {
   try {
-    const countries = await JobApi.distinct('job_country');
-    res.status(200).json(countries.filter(country => country && country.trim() !== ''));
+    const countries = await JobApi.distinct("job_country");
+    res.status(200).json(
+      Array.isArray(countries)
+        ? countries.filter((country) => country && country.trim() !== "")
+        : []
+    );
   } catch (error) {
     console.error(error);
-    res.status(500).json({ message: 'Error fetching countries', error });
+    res.status(500).json({ message: "Error fetching countries", error });
   }
 };
+
+
+
+// export const getUniqueJobTitles = async (req, res) => {
+//   try {
+//     const jobTitles = await JobApi.distinct('job_title');
+//     res.status(200).json(jobTitles.filter(title => title && title.trim() !== ''));
+//   } catch (error) {
+//     console.error(error);
+//     res.status(500).json({ message: 'Error fetching job titles', error });
+//   }
+// };
+
+// export const getUniqueLocations = async (req, res) => {
+//   try {
+//     const locations = await JobApi.distinct('job_city');
+//     res.status(200).json(locations.filter(loc => loc && loc.trim() !== ''));
+//   } catch (error) {
+//     console.error(error);
+//     res.status(500).json({ message: 'Error fetching locations', error });
+//   }
+// };
+
+// export const getUniqueCountries = async (req, res) => {
+//   try {
+//     const countries = await JobApi.distinct('job_country');
+//     res.status(200).json(countries.filter(country => country && country.trim() !== ''));
+//   } catch (error) {
+//     console.error(error);
+//     res.status(500).json({ message: 'Error fetching countries', error });
+//   }
+// };
 
 // Updated search function with better filtering
 
