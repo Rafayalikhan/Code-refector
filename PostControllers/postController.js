@@ -4969,33 +4969,73 @@ export const getUniqueCountries = async (req, res) => {
 // Updated search function with better filtering
 
 export const searchJobsInDB = async (req, res) => {
-  const { term, location, country } = req.query;
+  const { term, location, country, page = 1, limit = 10 } = req.query;
 
   try {
     const query = {};
+    const searchConditions = [];
 
-    if (term && term !== 'all') {
-      query.job_title = { $regex: term, $options: 'i' };
+    if (term && term !== "all") {
+      searchConditions.push({ $text: { $search: term } });
     }
 
-    if (location && location !== 'all') {
-      query.job_city = { $regex: location, $options: 'i' };
+    if (location && location !== "all") {
+      searchConditions.push({ job_city: { $regex: location, $options: "i" } });
     }
 
-    if (country && country !== 'all') {
-      query.job_country = { $regex: country, $options: 'i' };
+    if (country && country !== "all") {
+      searchConditions.push({ job_country: { $regex: country, $options: "i" } });
     }
 
-    console.log('Search Query:', JSON.stringify(query, null, 2));
+    if (searchConditions.length > 0) {
+      query.$and = searchConditions;
+    }
 
-    const jobs = await JobApi.find(query).sort({job_posted_at_datetime_utc: -1 });
+    const skip = (page - 1) * limit;
 
-    res.status(200).json(jobs);
+    const jobs = await JobApi.find(query, term ? { score: { $meta: "textScore" } } : {})
+      .sort(term ? { score: { $meta: "textScore" } } : { job_posted_at_datetime_utc: -1 })
+      .skip(skip)
+      .limit(Number(limit));
+
+    const totalJobs = await JobApi.countDocuments(query);
+    const totalPages = Math.ceil(totalJobs / limit);
+
+    res.status(200).json({ jobs, totalPages });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ message: 'Error searching jobs', error });
+    res.status(500).json({ message: "Error searching jobs", error });
   }
 };
+
+// export const searchJobsInDB = async (req, res) => {
+//   const { term, location, country } = req.query;
+
+//   try {
+//     const query = {};
+
+//     if (term && term !== 'all') {
+//       query.job_title = { $regex: term, $options: 'i' };
+//     }
+
+//     if (location && location !== 'all') {
+//       query.job_city = { $regex: location, $options: 'i' };
+//     }
+
+//     if (country && country !== 'all') {
+//       query.job_country = { $regex: country, $options: 'i' };
+//     }
+
+//     console.log('Search Query:', JSON.stringify(query, null, 2));
+
+//     const jobs = await JobApi.find(query).sort({job_posted_at_datetime_utc: -1 });
+
+//     res.status(200).json(jobs);
+//   } catch (error) {
+//     console.error(error);
+//     res.status(500).json({ message: 'Error searching jobs', error });
+//   }
+// };
 
 
 
