@@ -4998,8 +4998,8 @@ export const searchJobsInDB = async (req, res) => {
     // Country search with aliases
     if (country && country !== 'all') {
       const countryAliases = getCountryAliases(country);
-      query.job_country = { 
-        $in: countryAliases.map(c => new RegExp(c, 'i'))
+   query.job_country = { 
+        $in: countryAliases.map(c => new RegExp(`^${c}$`, 'i'))
       };
     }
 
@@ -5076,14 +5076,41 @@ const generateSemanticTerms = async (term) => {
 
 // Country aliases mapping
 const getCountryAliases = (country) => {
+
   const aliases = {
-    'uk': ['United Kingdom', 'UK', 'U.K.', 'Britain', 'Great Britain', 'GB'],
+    // United Kingdom ke saare possible names
+    'united kingdom': ['United Kingdom', 'UK', 'U.K.', 'Britain', 'Great Britain', 'GB', 'England', 'Scotland', 'Wales', 'Northern Ireland'],
+    'uk': ['United Kingdom', 'UK', 'U.K.', 'Britain', 'Great Britain', 'GB', 'England', 'Scotland', 'Wales', 'Northern Ireland'],
+    'u.k.': ['United Kingdom', 'UK', 'U.K.', 'Britain', 'Great Britain', 'GB', 'England', 'Scotland', 'Wales', 'Northern Ireland'],
+    'gb': ['United Kingdom', 'UK', 'U.K.', 'Britain', 'Great Britain', 'GB', 'England', 'Scotland', 'Wales', 'Northern Ireland'],
+    'great britain': ['United Kingdom', 'UK', 'U.K.', 'Britain', 'Great Britain', 'GB', 'England', 'Scotland', 'Wales', 'Northern Ireland'],
+    'britain': ['United Kingdom', 'UK', 'U.K.', 'Britain', 'Great Britain', 'GB', 'England', 'Scotland', 'Wales', 'Northern Ireland'],
+    
+    // USA ke aliases
+    'united states': ['United States', 'USA', 'US', 'U.S.', 'America'],
     'usa': ['United States', 'USA', 'US', 'U.S.', 'America'],
+    'us': ['United States', 'USA', 'US', 'U.S.', 'America'],
+    
+    // UAE ke aliases
+    'united arab emirates': ['United Arab Emirates', 'UAE', 'Emirates'],
     'uae': ['United Arab Emirates', 'UAE', 'Emirates'],
+    
+    // Other countries
     'india': ['India', 'IN', 'Bharat'],
     'qatar': ['Qatar', 'QA'],
-    'saudi': ['Saudi Arabia', 'KSA', 'Saudi']
+    'saudi arabia': ['Saudi Arabia', 'KSA', 'Saudi'],
+    'canada': ['Canada', 'CA'],
+    'australia': ['Australia', 'AU']
   };
+
+  // const aliases = {
+  //   'uk': ['United Kingdom', 'UK', 'U.K.', 'Britain', 'Great Britain', 'GB'],
+  //   'usa': ['United States', 'USA', 'US', 'U.S.', 'America'],
+  //   'uae': ['United Arab Emirates', 'UAE', 'Emirates'],
+  //   'india': ['India', 'IN', 'Bharat'],
+  //   'qatar': ['Qatar', 'QA'],
+  //   'saudi': ['Saudi Arabia', 'KSA', 'Saudi']
+  // };
 
   const lowerCountry = country.toLowerCase();
   return aliases[lowerCountry] || [country];
