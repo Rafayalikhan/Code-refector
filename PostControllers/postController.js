@@ -4996,7 +4996,7 @@ export const searchJobsInDB = async (req, res) => {
     }
 
     // Country search with aliases
-    if (country && country == location) {
+    if (country && country) {
       const countryAliases = getCountryAliases(country);
       query.job_country = { 
         $in: countryAliases.map(c => new RegExp(c, 'i'))
