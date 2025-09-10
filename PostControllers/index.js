@@ -78,6 +78,7 @@ import {
   getUniqueLocations,
   getUniqueCountries,
   getGroupedLocations,
+  getSearchSuggestions,
  GetJobApi,
 
 } from "../PostControllers/postController.js";
@@ -532,7 +533,7 @@ router.get('/job-titles',auth, getUniqueJobTitles);
 router.get('/job-locations',auth, getUniqueLocations);
 router.get('/job-countries', auth,getUniqueCountries);
 router.get('/search-jobs',auth, searchJobsInDB); 
-
+router.get('/search-suggestions', getSearchSuggestions);
 
 
 

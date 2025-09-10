@@ -18,7 +18,7 @@ import { v2 as cloudinary } from 'cloudinary';
 import Pusher from 'pusher';
 // import {emitLikeNotification,emitCommentNotification} from "../Socket/socket.js"
 import axios from "axios";
-
+import natural from 'natural';
 // import { Configuration, OpenAIApi } from 'openai';
 // import { Configuration, OpenAIApi } from "openai"
 import  { OpenAIApi,Configuration } from 'openai';
@@ -4968,34 +4968,219 @@ export const getUniqueCountries = async (req, res) => {
 
 // Updated search function with better filtering
 
+
+// backend/controllers/jobController.js
+
+
+// Advanced search with semantic matching
 export const searchJobsInDB = async (req, res) => {
-  const { term, location, country } = req.query;
+  const { term, location, country, skills, experience, salaryMin, salaryMax, sortBy = 'date' } = req.query;
 
   try {
-    const query = {};
+    let query = {};
 
+    // Semantic search using AI
     if (term && term !== 'all') {
-      query.job_title = { $regex: term, $options: 'i' };
+      const semanticTerms = await generateSemanticTerms(term);
+      query.job_title = { 
+        $in: semanticTerms.map(t => new RegExp(t, 'i'))
+      };
     }
 
+    // Location search with fuzzy matching
     if (location && location !== 'all') {
-      query.job_city = { $regex: location, $options: 'i' };
+      query.job_city = { 
+        $regex: location, 
+        $options: 'i' 
+      };
     }
 
+    // Country search with aliases
     if (country && country !== 'all') {
-      query.job_country = { $regex: country, $options: 'i' };
+      const countryAliases = getCountryAliases(country);
+      query.job_country = { 
+        $in: countryAliases.map(c => new RegExp(c, 'i'))
+      };
     }
 
-    console.log('Search Query:', JSON.stringify(query, null, 2));
+    // Salary filter
+    if (salaryMin || salaryMax) {
+      query.job_max_salary = {};
+      if (salaryMin) query.job_max_salary.$gte = parseInt(salaryMin);
+      if (salaryMax) query.job_max_salary.$lte = parseInt(salaryMax);
+    }
 
-    const jobs = await JobApi.find(query).sort({job_posted_at_datetime_utc: -1 });
+    // Skills filter (if implemented)
+    if (skills) {
+      query.job_description = {
+        $regex: skills.split(',').join('|'),
+        $options: 'i'
+      };
+    }
 
-    res.status(200).json(jobs);
+    console.log('Advanced Search Query:', JSON.stringify(query));
+
+    // Sorting
+    let sortOptions = {};
+    switch(sortBy) {
+      case 'salary':
+        sortOptions = { job_max_salary: -1 };
+        break;
+      case 'date':
+      default:
+        sortOptions = { job_posted_at_datetime_utc: -1 };
+    }
+
+    const jobs = await JobApi.find(query)
+      .sort(sortOptions)
+      .limit(100); // Limit results for performance
+
+    // AI-powered ranking
+    const rankedJobs = await rankJobsByRelevance(jobs, term);
+
+    res.status(200).json(rankedJobs);
   } catch (error) {
-    console.error(error);
+    console.error('Advanced search error:', error);
     res.status(500).json({ message: 'Error searching jobs', error });
   }
 };
+
+// AI-powered semantic term expansion
+const generateSemanticTerms = async (term) => {
+  try {
+    const response = await openai.chat.completions.create({
+      model: "gpt-3.5-turbo",
+      messages: [{
+        role: "user",
+        content: `Generate 5 similar job title terms for: "${term}". Return as comma-separated values.`
+      }],
+      max_tokens: 50
+    });
+
+    return response.choices[0].message.content
+      .split(',')
+      .map(t => t.trim())
+      .filter(t => t);
+  } catch (error) {
+    // Fallback to traditional stemming
+    const tokenizer = new natural.WordTokenizer();
+    const stemmer = natural.PorterStemmer;
+    
+    return [
+      term,
+      stemmer.stem(term),
+      ...tokenizer.tokenize(term).map(stemmer.stem)
+    ].filter((v, i, a) => a.indexOf(v) === i);
+  }
+};
+
+// Country aliases mapping
+const getCountryAliases = (country) => {
+  const aliases = {
+    'uk': ['United Kingdom', 'UK', 'U.K.', 'Britain', 'Great Britain', 'GB'],
+    'usa': ['United States', 'USA', 'US', 'U.S.', 'America'],
+    'uae': ['United Arab Emirates', 'UAE', 'Emirates'],
+    'india': ['India', 'IN', 'Bharat'],
+    'qatar': ['Qatar', 'QA'],
+    'saudi': ['Saudi Arabia', 'KSA', 'Saudi']
+  };
+
+  const lowerCountry = country.toLowerCase();
+  return aliases[lowerCountry] || [country];
+};
+
+// AI relevance ranking
+const rankJobsByRelevance = async (jobs, searchTerm) => {
+  if (!searchTerm || searchTerm === 'all') return jobs;
+
+  // Simple keyword matching score
+  return jobs.map(job => {
+    const title = job.job_title || '';
+    const description = job.job_description || '';
+    
+    const titleScore = calculateMatchScore(title, searchTerm);
+    const descScore = calculateMatchScore(description, searchTerm) * 0.5;
+    
+    return {
+      ...job.toObject(),
+      relevanceScore: titleScore + descScore
+    };
+  }).sort((a, b) => b.relevanceScore - a.relevanceScore);
+};
+
+const calculateMatchScore = (text, searchTerm) => {
+  const words = searchTerm.toLowerCase().split(' ');
+  return words.reduce((score, word) => {
+    return score + (text.toLowerCase().includes(word) ? 1 : 0);
+  }, 0);
+};
+
+
+
+
+// New: Search suggestions endpoint
+export const getSearchSuggestions = async (req, res) => {
+  const { q } = req.query;
+  
+  try {
+    const suggestions = await JobApi.aggregate([
+      {
+        $search: {
+          index: 'job_suggestions',
+          autocomplete: {
+            query: q,
+            path: 'job_title',
+            fuzzy: { maxEdits: 1 }
+          }
+        }
+      },
+      { $limit: 10 },
+      { $project: { job_title: 1, _id: 0 } }
+    ]);
+
+    res.json(suggestions.map(s => s.job_title));
+  } catch (error) {
+    // Fallback to regex search
+    const regexSuggestions = await JobApi.find({
+      job_title: { $regex: q, $options: 'i' }
+    })
+    .limit(10)
+    .select('job_title -_id');
+
+    res.json([...new Set(regexSuggestions.map(s => s.job_title))]);
+  }
+};
+
+
+
+// export const searchJobsInDB = async (req, res) => {
+//   const { term, location, country } = req.query;
+
+//   try {
+//     const query = {};
+
+//     if (term && term !== 'all') {
+//       query.job_title = { $regex: term, $options: 'i' };
+//     }
+
+//     if (location && location !== 'all') {
+//       query.job_city = { $regex: location, $options: 'i' };
+//     }
+
+//     if (country && country !== 'all') {
+//       query.job_country = { $regex: country, $options: 'i' };
+//     }
+
+//     console.log('Search Query:', JSON.stringify(query, null, 2));
+
+//     const jobs = await JobApi.find(query).sort({job_posted_at_datetime_utc: -1 });
+
+//     res.status(200).json(jobs);
+//   } catch (error) {
+//     console.error(error);
+//     res.status(500).json({ message: 'Error searching jobs', error });
+//   }
+// };
 
 
 
