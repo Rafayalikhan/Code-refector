@@ -5092,8 +5092,8 @@ const getCountryAliases = (country) => {
     'us': ['United States', 'USA', 'US', 'U.S.', 'America'],
     
     // UAE ke aliases
-    'united arab emirates': ['United Arab Emirates', 'UAE', 'Emirates'],
-    'uae': ['United Arab Emirates', 'UAE', 'Emirates'],
+    'united arab emirates': ['United Arab Emirates', 'UAE', 'Emirates','AE'],
+    'uae': ['United Arab Emirates', 'UAE', 'Emirates','AE'],
     
     // Other countries
     'india': ['India', 'IN', 'Bharat'],
