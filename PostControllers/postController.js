@@ -4996,7 +4996,7 @@ export const searchJobsInDB = async (req, res) => {
     }
 
     // Country search with aliases
-    if (country && location) {
+    if (country && country !== 'all') {
       const countryAliases = getCountryAliases(country);
       query.job_country = { 
         $in: countryAliases.map(c => new RegExp(c, 'i'))
@@ -5077,7 +5077,7 @@ const generateSemanticTerms = async (term) => {
 // Country aliases mapping
 const getCountryAliases = (country) => {
   const aliases = {
-    'uk': ['United Kingdom', 'UK', 'U.K.', 'Britain', 'Great Britain', 'GB'],
+    'United Kingdom': ['United Kingdom', 'UK', 'U.K.', 'Britain', 'Great Britain', 'GB'],
     'usa': ['United States', 'USA', 'US', 'U.S.', 'America'],
     'uae': ['United Arab Emirates', 'UAE', 'Emirates'],
     'india': ['India', 'IN', 'Bharat'],
