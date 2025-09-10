@@ -5077,7 +5077,7 @@ const generateSemanticTerms = async (term) => {
 // Country aliases mapping
 const getCountryAliases = (country) => {
   const aliases = {
-    'United Kingdom': ['United Kingdom', 'UK', 'U.K.', 'Britain', 'Great Britain', 'GB'],
+    'United Kingdom': ['UK', 'U.K.', 'Britain', 'Great Britain', 'GB'],
     'usa': ['United States', 'USA', 'US', 'U.S.', 'America'],
     'uae': ['United Arab Emirates', 'UAE', 'Emirates'],
     'india': ['India', 'IN', 'Bharat'],
