@@ -12,7 +12,10 @@ const UserSchema = new Schema({
     role: { type: String, default: 'user' },
     password: String,
    
-
+ profile: { 
+    type: Schema.Types.ObjectId, 
+    ref: 'Profile'  // ✅ Yeh honi chahiye
+  },
    
     resetPasswordToken: {
         type: String,

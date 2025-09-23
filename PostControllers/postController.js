@@ -714,14 +714,27 @@ export const updateCommentJob = async (req, res) => {
 
 
 // controllers/notificationController.js
+// Backend - getNotifications function (Corrected)
 export const getNotifications = async (req, res) => {
   try {
     const { userId } = req.params;
     
     const notifications = await Notification.find({ user: userId })
       .sort({ createdAt: -1 })
-      .populate('user', 'firstName lastName profilePicture')
+      .populate({
+        path: 'user',
+        select: 'firstName lastName',
+        // ✅ Correct population path
+        populate: {
+          path: 'profile', // 
+          model: 'Profile',
+          select: 'profilePicture'
+        }
+      })
       .populate('article', 'text');
+    
+    // 
+    console.log('First notification:', JSON.stringify(notifications[0], null, 2));
     
     const unreadCount = await Notification.countDocuments({
       user: userId,
@@ -742,6 +755,34 @@ export const getNotifications = async (req, res) => {
     });
   }
 };
+// export const getNotifications = async (req, res) => {
+//   try {
+//     const { userId } = req.params;
+    
+//     const notifications = await Notification.find({ user: userId })
+//       .sort({ createdAt: -1 })
+//       .populate('user', 'firstName lastName profilePicture')
+//       .populate('article', 'text');
+    
+//     const unreadCount = await Notification.countDocuments({
+//       user: userId,
+//       isRead: false
+//     });
+
+//     res.status(200).json({
+//       success: true,
+//       notifications,
+//       unreadCount
+//     });
+
+//   } catch(err) {
+//     console.error('Error fetching notifications:', err.message);
+//     res.status(500).json({
+//       success: false,
+//       message: 'Error fetching notifications'
+//     });
+//   }
+// };
 
 
 
