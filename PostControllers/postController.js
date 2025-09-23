@@ -195,9 +195,15 @@ export const likeArticle = async (req, res) => {
   // Send a real-time notification using Pusher
   pusher.trigger('article-channel', 'like-article', {
   articleId,
-  userId: article.userId.toString(), // ✅ RECEIVER ka ID bhejo (article owner)
-  triggeredBy: userId, // ✅ Liker ka ID (optional for debugging)
-  message: `${user.firstName} ${user.lastName} liked your article.`,
+  userId: article.userId.toString(), //
+  triggeredBy: {
+      id: user._id,
+      firstName: user.firstName,
+      lastName: user.lastName
+    }
+  
+
+  // message: `${user.firstName} ${user.lastName} liked your article.`,
 });
   // pusher.trigger('article-channel', 'like-article', {
   //   articleId,
