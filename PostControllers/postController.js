@@ -196,7 +196,7 @@ export const likeArticle = async (req, res) => {
   pusher.trigger('article-channel', 'like-article', {
   articleId,
   userId: article.userId.toString(), //
-  user: {
+triggeredBy: {
     _id: user._id,
     firstName: user.firstName,
     lastName: user.lastName,
