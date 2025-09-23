@@ -196,17 +196,32 @@ export const likeArticle = async (req, res) => {
   pusher.trigger('article-channel', 'like-article', {
   articleId,
   userId: article.userId.toString(), //
-triggeredBy: {
-    _id: user._id,
-    firstName: user.firstName,
-    lastName: user.lastName,
-    profilePicture: user.profilePicture,
-    email: user.email
-  },
-  type: 'like',
-  createdAt: new Date(),
-  message: `${user.firstName} ${user.lastName} liked your article.`,
-  profilePicture: user.profilePicture,
+
+ notification: {
+    _id: Date.now().toString(), // Temporary ID
+    message: `${user.firstName} ${user.lastName} liked your article.`,
+    type: 'like',
+    isRead: false,
+    createdAt: new Date(),
+    user: {
+      _id: user._id,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      profilePicture: user.profilePicture
+    }
+  }
+
+// triggeredBy: {
+//     _id: user._id,
+//     firstName: user.firstName,
+//     lastName: user.lastName,
+//     profilePicture: user.profilePicture,
+//     email: user.email
+//   },
+//   type: 'like',
+//   createdAt: new Date(),
+//   message: `${user.firstName} ${user.lastName} liked your article.`,
+//   profilePicture: user.profilePicture,
 });
   // pusher.trigger('article-channel', 'like-article', {
   //   articleId,
