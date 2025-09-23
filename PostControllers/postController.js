@@ -196,11 +196,15 @@ export const likeArticle = async (req, res) => {
   pusher.trigger('article-channel', 'like-article', {
   articleId,
   userId: article.userId.toString(), //
-  triggeredBy: {
-      id: user._id,
-      firstName: user.firstName,
-      lastName: user.lastName
-    },
+  user: {
+    _id: user._id,
+    firstName: user.firstName,
+    lastName: user.lastName,
+    profilePicture: user.profilePicture,
+    email: user.email
+  },
+  type: 'like',
+  createdAt: new Date(),
   message: `${user.firstName} ${user.lastName} liked your article.`,
 });
   // pusher.trigger('article-channel', 'like-article', {
