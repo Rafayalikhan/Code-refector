@@ -206,6 +206,7 @@ triggeredBy: {
   type: 'like',
   createdAt: new Date(),
   message: `${user.firstName} ${user.lastName} liked your article.`,
+  profilePicture: user.profilePicture,
 });
   // pusher.trigger('article-channel', 'like-article', {
   //   articleId,
