@@ -765,32 +765,53 @@ export const getNotifications = async (req, res) => {
       .sort({ createdAt: -1 })
       .populate('user', 'firstName lastName')
       .populate('article', 'text')
-      .populate({
-        path: 'triggeredBy',
-        select: 'firstName lastName',
-        populate: {
-          path: 'profile', // Profile model ko populate karo
-          select: 'profilePicture' // profilePicture le aao
+      .populate('triggeredBy', 'firstName lastName');
+    
+    // Safe way mein profile pictures lelo
+    const notificationsWithProfilePics = await Promise.all(
+      notifications.map(async (notification) => {
+        try {
+          // Check karo agar triggeredBy hai ya nahi
+          if (!notification.triggeredBy) {
+            return notification;
+          }
+          
+          const profile = await Profile.findOne({ 
+            userId: notification.triggeredBy._id 
+          });
+          
+          // Naya object banao without _doc use kare
+          return {
+            _id: notification._id,
+            user: notification.user,
+            article: notification.article,
+            createdAt: notification.createdAt,
+            isRead: notification.isRead,
+            mentions: notification.mentions,
+            message: notification.message,
+            type: notification.type,
+            triggeredBy: {
+              _id: notification.triggeredBy._id,
+              firstName: notification.triggeredBy.firstName,
+              lastName: notification.triggeredBy.lastName,
+              profilePicture: profile?.profilePicture || '' // ✅ Profile picture add karo
+            }
+          };
+        } catch (error) {
+          console.error('Error processing notification:', error);
+          return notification; // Original notification return karo agar error aaye
         }
-      });
+      })
+    );
     
     const unreadCount = await Notification.countDocuments({
       user: userId,
       isRead: false
     });
 
-    // Response format thoda modify karo
-    const formattedNotifications = notifications.map(notification => ({
-      ...notification._doc,
-      triggeredBy: {
-        ...notification.triggeredBy._doc,
-        profilePicture: notification.triggeredBy?.profile?.profilePicture || ''
-      }
-    }));
-
     res.status(200).json({
       success: true,
-      notifications: formattedNotifications,
+      notifications: notificationsWithProfilePics,
       unreadCount
     });
 
@@ -802,7 +823,6 @@ export const getNotifications = async (req, res) => {
     });
   }
 };
-
 
 
 // export const getNotifications = async (req, res) => {
