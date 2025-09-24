@@ -763,18 +763,34 @@ export const getNotifications = async (req, res) => {
     
     const notifications = await Notification.find({ user: userId })
       .sort({ createdAt: -1 })
-      .populate('user', 'firstName lastName profilePicture')
+      .populate('user', 'firstName lastName')
       .populate('article', 'text')
-      .populate('triggeredBy', 'firstName lastName profilePicture'); 
+      .populate({
+        path: 'triggeredBy',
+        select: 'firstName lastName',
+        populate: {
+          path: 'profile', // Profile model ko populate karo
+          select: 'profilePicture' // profilePicture le aao
+        }
+      });
     
     const unreadCount = await Notification.countDocuments({
       user: userId,
       isRead: false
     });
 
+    // Response format thoda modify karo
+    const formattedNotifications = notifications.map(notification => ({
+      ...notification._doc,
+      triggeredBy: {
+        ...notification.triggeredBy._doc,
+        profilePicture: notification.triggeredBy?.profile?.profilePicture || ''
+      }
+    }));
+
     res.status(200).json({
       success: true,
-      notifications,
+      notifications: formattedNotifications,
       unreadCount
     });
 
