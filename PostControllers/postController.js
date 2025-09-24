@@ -715,26 +715,31 @@ export const updateCommentJob = async (req, res) => {
 
 // controllers/notificationController.js
 // Backend - getNotifications function (Corrected)
+// Solution 2 - Simple and guaranteed to work
 export const getNotifications = async (req, res) => {
   try {
     const { userId } = req.params;
     
     const notifications = await Notification.find({ user: userId })
       .sort({ createdAt: -1 })
-      .populate({
-        path: 'user',
-        select: 'firstName lastName',
-        // ✅ Correct population path
-        populate: {
-          path: 'profile', // 
-          model: 'Profile',
-          select: 'profilePicture'
-        }
-      })
+      .populate('user', 'firstName lastName')
       .populate('article', 'text');
     
-    // 
-    console.log('First notification:', JSON.stringify(notifications[0], null, 2));
+    // Alag se profiles fetch karo
+    const userIDs = notifications.map(n => n.user?._id).filter(id => id);
+    const profiles = await Profile.find({ userId: { $in: userIDs } });
+    
+    // Merge profiles with notifications
+    const enhancedNotifications = notifications.map(notification => {
+      const profile = profiles.find(p => p.userId.toString() === notification.user?._id.toString());
+      return {
+        ...notification.toObject(),
+        user: {
+          ...notification.user?.toObject(),
+          profilePicture: profile?.profilePicture || ''
+        }
+      };
+    });
     
     const unreadCount = await Notification.countDocuments({
       user: userId,
@@ -743,7 +748,7 @@ export const getNotifications = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      notifications,
+      notifications: enhancedNotifications,
       unreadCount
     });
 
