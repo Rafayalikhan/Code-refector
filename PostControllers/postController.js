@@ -156,7 +156,7 @@ export const likeArticle = async (req, res) => {
  
   try {
     const { articleId } = req.params;
-    const userId = req.userId; // Assuming user ID is available from the authenticated request
+    const userId = req.userId; //
 
     // Fetch the article
     const article = await Article.findById(articleId);
@@ -182,7 +182,7 @@ export const likeArticle = async (req, res) => {
      if (article.userId.toString() !== userId) {
       const notification = new Notification({
         user: article.userId, // Receiver
-        triggeredBy: userId, // ✅ Liker ID save karo
+        triggeredBy: userId, // 
         type: 'like',
         article: article._id,
         message: `${user.firstName} ${user.lastName} liked your article.`,
@@ -766,12 +766,11 @@ export const getNotifications = async (req, res) => {
       .populate('user', 'firstName lastName')
       .populate('article', 'text')
       .populate('triggeredBy', 'firstName lastName');
-    
-    // Safe way mein profile pictures lelo
+  
     const notificationsWithProfilePics = await Promise.all(
       notifications.map(async (notification) => {
         try {
-          // Check karo agar triggeredBy hai ya nahi
+         
           if (!notification.triggeredBy) {
             return notification;
           }
@@ -780,7 +779,7 @@ export const getNotifications = async (req, res) => {
             userId: notification.triggeredBy._id 
           });
           
-          // Naya object banao without _doc use kare
+        
           return {
             _id: notification._id,
             user: notification.user,
@@ -794,12 +793,12 @@ export const getNotifications = async (req, res) => {
               _id: notification.triggeredBy._id,
               firstName: notification.triggeredBy.firstName,
               lastName: notification.triggeredBy.lastName,
-              profilePicture: profile?.profilePicture || '' // ✅ Profile picture add karo
+              profilePicture: profile?.profilePicture || '' // 
             }
           };
         } catch (error) {
           console.error('Error processing notification:', error);
-          return notification; // Original notification return karo agar error aaye
+          return notification; // 
         }
       })
     );
