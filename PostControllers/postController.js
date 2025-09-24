@@ -716,37 +716,42 @@ export const updateCommentJob = async (req, res) => {
 // controllers/notificationController.js
 // Backend - getNotifications function (Corrected)
 // Solution 2 - Simple and guaranteed to work
+// Backend - getNotifications function (Without schema change)
 export const getNotifications = async (req, res) => {
   try {
     const { userId } = req.params;
     
     const notifications = await Notification.find({ user: userId })
       .sort({ createdAt: -1 })
-      .populate('user', 'firstName lastName') // Receiver (tum)
-      .populate('article', 'text author'); // ✅ Article author bhi populate karo
+      .populate('user', 'firstName lastName')
+      .populate('article', 'text author');
     
-    // Liker/Sender ki profiles fetch karo
-    // Yeh tricky hai - humein article ke author ki profile chahiye
-    const articleAuthors = notifications
-      .map(n => n.article?.author)
-      .filter(id => id);
+    // ✅ Saare articles ke details leke aao (author ke saath)
+    const articleIds = notifications.map(n => n.article?._id).filter(id => id);
+    const articlesWithAuthors = await Article.find({ _id: { $in: articleIds } })
+      .populate('author', 'firstName lastName'); // ✅ Author populate karo
     
-    const profiles = await Profile.find({ userId: { $in: articleAuthors } });
+    // ✅ Authors ki profiles fetch karo
+    const authorIds = articlesWithAuthors.map(a => a.author?._id).filter(id => id);
+    const profiles = await Profile.find({ userId: { $in: authorIds } });
     
-    // Merge profiles with notifications
+    // ✅ Notifications enhance karo
     const enhancedNotifications = notifications.map(notification => {
-      // Article author ki profile dhoondo (jo liker hai)
-      const likerProfile = profiles.find(p => 
-        p.userId.toString() === notification.article?.author?.toString()
+      const article = articlesWithAuthors.find(a => 
+        a._id.toString() === notification.article?._id.toString()
+      );
+      
+      const authorProfile = profiles.find(p => 
+        p.userId.toString() === article?.author?._id?.toString()
       );
       
       return {
         ...notification.toObject(),
-        // ✅ Liker ki details add karo
+        // ✅ Virtual field - schema change ki zaroorat nahi
         triggeredBy: {
-          firstName: likerProfile?.firstName || 'Someone',
-          lastName: likerProfile?.lastName || '',
-          profilePicture: likerProfile?.profilePicture || ''
+          firstName: article?.author?.firstName || 'Someone',
+          lastName: article?.author?.lastName || '',
+          profilePicture: authorProfile?.profilePicture || ''
         }
       };
     });
