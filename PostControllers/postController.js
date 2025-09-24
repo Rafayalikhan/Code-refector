@@ -189,13 +189,28 @@ export const likeArticle = async (req, res) => {
       });
 
       await notification.save();
+  const completeNotification = await Notification.findById(notification._id)
+        .populate('triggeredBy', 'firstName lastName')
+        .populate('article', 'text')
+        .lean();
 
-      // Pusher trigger
+      // 
+      if (completeNotification.triggeredBy) {
+        completeNotification.triggeredBy.profilePicture = userProfile?.profilePicture || '';
+      }
+
+      // 
       pusher.trigger('article-channel', 'like-article', {
-        articleId,
-        userId: article.userId.toString(),
-        notification: notification // Complete notification bhejo
+        userId: article.userId.toString(), // Receiver ID
+        articleId: article._id,
+        notification: completeNotification // 
       });
+      // Pusher trigger
+      // pusher.trigger('article-channel', 'like-article', {
+      //   articleId,
+      //   userId: article.userId.toString(),
+      //   notification: notification // Complete notification bhejo
+      // });
     }
 //  if (article.userId.toString() !== userId) {
 //   // Create notification only if the article is not liked by its owner
