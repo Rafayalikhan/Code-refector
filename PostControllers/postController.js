@@ -764,7 +764,8 @@ export const getNotifications = async (req, res) => {
     const notifications = await Notification.find({ user: userId })
       .sort({ createdAt: -1 })
       .populate('user', 'firstName lastName profilePicture')
-      .populate('article', 'text');
+      .populate('article', 'text')
+      .populate('triggeredBy', 'firstName lastName profilePicture'); 
     
     const unreadCount = await Notification.countDocuments({
       user: userId,
