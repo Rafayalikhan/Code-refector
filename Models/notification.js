@@ -6,6 +6,7 @@ const { Schema } = mongoose;
 
 const notificationSchema = new Schema({
   user: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+   triggeredBy: { type: Schema.Types.ObjectId, ref: 'User' },
   type: {
     type: String,
     required: true,

@@ -179,61 +179,60 @@ export const likeArticle = async (req, res) => {
 
 
  // Create a new notification
- if (article.userId.toString() !== userId) {
-  // Create notification only if the article is not liked by its owner
-  const notification = new Notification({
-    user: article.userId,
-    type: 'like',
-    article: article._id,
-    message: `${user.firstName} ${user.lastName} liked your article.`,
-  });
+     if (article.userId.toString() !== userId) {
+      const notification = new Notification({
+        user: article.userId, // Receiver
+        triggeredBy: userId, // ✅ Liker ID save karo
+        type: 'like',
+        article: article._id,
+        message: `${user.firstName} ${user.lastName} liked your article.`,
+      });
 
-  await notification.save();
+      await notification.save();
 
-
-
-  // Send a real-time notification using Pusher
-  pusher.trigger('article-channel', 'like-article', {
-  articleId,
-  userId: article.userId.toString(), //
-
- notification: {
-    _id: Date.now().toString(), // Temporary ID
-    message: `${user.firstName} ${user.lastName} liked your article.`,
-    type: 'like',
-    isRead: false,
-    createdAt: new Date(),
-    user: {
-      _id: user._id,
-      firstName: user.firstName,
-      lastName: user.lastName,
-      profilePicture: user.profilePicture
+      // Pusher trigger
+      pusher.trigger('article-channel', 'like-article', {
+        articleId,
+        userId: article.userId.toString(),
+        notification: notification // Complete notification bhejo
+      });
     }
-  }
+//  if (article.userId.toString() !== userId) {
+//   // Create notification only if the article is not liked by its owner
+//   const notification = new Notification({
+//     user: article.userId,
+//     type: 'like',
+//     article: article._id,
+//     message: `${user.firstName} ${user.lastName} liked your article.`,
+//   });
 
-// triggeredBy: {
-//     _id: user._id,
-//     firstName: user.firstName,
-//     lastName: user.lastName,
-//     profilePicture: user.profilePicture,
-//     email: user.email
-//   },
-//   type: 'like',
-//   createdAt: new Date(),
-//   message: `${user.firstName} ${user.lastName} liked your article.`,
-//   profilePicture: user.profilePicture,
-});
-  // pusher.trigger('article-channel', 'like-article', {
-  //   articleId,
-  //   userId,
-  //   message: `${user.firstName} ${user.lastName} liked yoursSSSSsss article.`,
-  // });
+//   await notification.save();
 
 
 
-  // Emit socket event to the article owner
-  // io.to(article.userId.toString()).emit('notification', notification,{ articleId, userId });
-}
+//   // Send a real-time notification using Pusher
+//   pusher.trigger('article-channel', 'like-article', {
+//   articleId,
+//   userId: article.userId.toString(), //
+
+//  notification: {
+//     _id: Date.now().toString(), // Temporary ID
+//     message: `${user.firstName} ${user.lastName} liked your article.`,
+//     type: 'like',
+//     isRead: false,
+//     createdAt: new Date(),
+//     user: {
+//       _id: user._id,
+//       firstName: user.firstName,
+//       lastName: user.lastName,
+//       profilePicture: user.profilePicture
+//     }
+//   }
+
+
+// });
+
+// }
 
     // Check if the user has already liked the article
     const existingLikeIndex = article.likedBy.findIndex(
@@ -251,14 +250,10 @@ export const likeArticle = async (req, res) => {
       // If user has already liked the article, unlike it
       article.likedBy.splice(existingLikeIndex, 1);
       article.likes -= 1;
-      // Emit a socket event that the article was unliked
-      // io.emit('article_unliked', { articleId, userId });
+    
     }
 
     await article.save();
-
-    // Emit a socket event to notify clients about the updated like count
-    // emitLikeNotification(articleId, article.likes);
 
     res.status(200).json({
       articleId,
@@ -717,64 +712,7 @@ export const updateCommentJob = async (req, res) => {
 // Backend - getNotifications function (Corrected)
 // Solution 2 - Simple and guaranteed to work
 // Backend - getNotifications function (Without schema change)
-export const getNotifications = async (req, res) => {
-  try {
-    const { userId } = req.params;
-    
-    const notifications = await Notification.find({ user: userId })
-      .sort({ createdAt: -1 })
-      .populate('user', 'firstName lastName')
-      .populate('article', 'text author');
-    
-    // ✅ Saare articles ke details leke aao (author ke saath)
-    const articleIds = notifications.map(n => n.article?._id).filter(id => id);
-    const articlesWithAuthors = await Article.find({ _id: { $in: articleIds } })
-      .populate('author', 'firstName lastName'); // ✅ Author populate karo
-    
-    // ✅ Authors ki profiles fetch karo
-    const authorIds = articlesWithAuthors.map(a => a.author?._id).filter(id => id);
-    const profiles = await Profile.find({ userId: { $in: authorIds } });
-    
-    // ✅ Notifications enhance karo
-    const enhancedNotifications = notifications.map(notification => {
-      const article = articlesWithAuthors.find(a => 
-        a._id.toString() === notification.article?._id.toString()
-      );
-      
-      const authorProfile = profiles.find(p => 
-        p.userId.toString() === article?.author?._id?.toString()
-      );
-      
-      return {
-        ...notification.toObject(),
-        // ✅ Virtual field - schema change ki zaroorat nahi
-        triggeredBy: {
-          firstName: article?.author?.firstName || 'Someone',
-          lastName: article?.author?.lastName || '',
-          profilePicture: authorProfile?.profilePicture || ''
-        }
-      };
-    });
-    
-    const unreadCount = await Notification.countDocuments({
-      user: userId,
-      isRead: false
-    });
 
-    res.status(200).json({
-      success: true,
-      notifications: enhancedNotifications,
-      unreadCount
-    });
-
-  } catch(err) {
-    console.error('Error fetching notifications:', err.message);
-    res.status(500).json({
-      success: false,
-      message: 'Error fetching notifications'
-    });
-  }
-};
 // export const getNotifications = async (req, res) => {
 //   try {
 //     const { userId } = req.params;
@@ -819,34 +757,34 @@ export const getNotifications = async (req, res) => {
 //     });
 //   }
 // };
-// export const getNotifications = async (req, res) => {
-//   try {
-//     const { userId } = req.params;
+export const getNotifications = async (req, res) => {
+  try {
+    const { userId } = req.params;
     
-//     const notifications = await Notification.find({ user: userId })
-//       .sort({ createdAt: -1 })
-//       .populate('user', 'firstName lastName profilePicture')
-//       .populate('article', 'text');
+    const notifications = await Notification.find({ user: userId })
+      .sort({ createdAt: -1 })
+      .populate('user', 'firstName lastName profilePicture')
+      .populate('article', 'text');
     
-//     const unreadCount = await Notification.countDocuments({
-//       user: userId,
-//       isRead: false
-//     });
+    const unreadCount = await Notification.countDocuments({
+      user: userId,
+      isRead: false
+    });
 
-//     res.status(200).json({
-//       success: true,
-//       notifications,
-//       unreadCount
-//     });
+    res.status(200).json({
+      success: true,
+      notifications,
+      unreadCount
+    });
 
-//   } catch(err) {
-//     console.error('Error fetching notifications:', err.message);
-//     res.status(500).json({
-//       success: false,
-//       message: 'Error fetching notifications'
-//     });
-//   }
-// };
+  } catch(err) {
+    console.error('Error fetching notifications:', err.message);
+    res.status(500).json({
+      success: false,
+      message: 'Error fetching notifications'
+    });
+  }
+};
 
 
 
