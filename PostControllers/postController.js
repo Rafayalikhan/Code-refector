@@ -722,21 +722,31 @@ export const getNotifications = async (req, res) => {
     
     const notifications = await Notification.find({ user: userId })
       .sort({ createdAt: -1 })
-      .populate('user', 'firstName lastName')
-      .populate('article', 'text');
+      .populate('user', 'firstName lastName') // Receiver (tum)
+      .populate('article', 'text author'); // ✅ Article author bhi populate karo
     
-    // Alag se profiles fetch karo
-    const userIDs = notifications.map(n => n.user?._id).filter(id => id);
-    const profiles = await Profile.find({ userId: { $in: userIDs } });
+    // Liker/Sender ki profiles fetch karo
+    // Yeh tricky hai - humein article ke author ki profile chahiye
+    const articleAuthors = notifications
+      .map(n => n.article?.author)
+      .filter(id => id);
+    
+    const profiles = await Profile.find({ userId: { $in: articleAuthors } });
     
     // Merge profiles with notifications
     const enhancedNotifications = notifications.map(notification => {
-      const profile = profiles.find(p => p.userId.toString() === notification.user?._id.toString());
+      // Article author ki profile dhoondo (jo liker hai)
+      const likerProfile = profiles.find(p => 
+        p.userId.toString() === notification.article?.author?.toString()
+      );
+      
       return {
         ...notification.toObject(),
-        user: {
-          ...notification.user?.toObject(),
-          profilePicture: profile?.profilePicture || ''
+        // ✅ Liker ki details add karo
+        triggeredBy: {
+          firstName: likerProfile?.firstName || 'Someone',
+          lastName: likerProfile?.lastName || '',
+          profilePicture: likerProfile?.profilePicture || ''
         }
       };
     });
@@ -760,6 +770,50 @@ export const getNotifications = async (req, res) => {
     });
   }
 };
+// export const getNotifications = async (req, res) => {
+//   try {
+//     const { userId } = req.params;
+    
+//     const notifications = await Notification.find({ user: userId })
+//       .sort({ createdAt: -1 })
+//       .populate('user', 'firstName lastName')
+//       .populate('article', 'text');
+    
+//     // Alag se profiles fetch karo
+//     const userIDs = notifications.map(n => n.user?._id).filter(id => id);
+//     const profiles = await Profile.find({ userId: { $in: userIDs } });
+    
+//     // Merge profiles with notifications
+//     const enhancedNotifications = notifications.map(notification => {
+//       const profile = profiles.find(p => p.userId.toString() === notification.user?._id.toString());
+//       return {
+//         ...notification.toObject(),
+//         user: {
+//           ...notification.user?.toObject(),
+//           profilePicture: profile?.profilePicture || ''
+//         }
+//       };
+//     });
+    
+//     const unreadCount = await Notification.countDocuments({
+//       user: userId,
+//       isRead: false
+//     });
+
+//     res.status(200).json({
+//       success: true,
+//       notifications: enhancedNotifications,
+//       unreadCount
+//     });
+
+//   } catch(err) {
+//     console.error('Error fetching notifications:', err.message);
+//     res.status(500).json({
+//       success: false,
+//       message: 'Error fetching notifications'
+//     });
+//   }
+// };
 // export const getNotifications = async (req, res) => {
 //   try {
 //     const { userId } = req.params;
