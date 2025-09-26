@@ -175,6 +175,7 @@ export const likeArticle = async (req, res) => {
       userId: user._id,
       firstName: user.firstName,
       lastName: user.lastName,
+      profilePicture:user.profilePicture
     };
 
 
@@ -1088,7 +1089,8 @@ export const commentArticle = async (req, res) => {
     // If the article owner wasn't mentioned, send a separate comment notification
     if (!articleOwnerMentioned && article.userId.toString() !== userId) {
       const articleOwnerNotification = new Notification({
-        user: article.userId,  // The article owner
+        user: article.userId,
+         triggeredBy: userId,   // The article owner
         type: 'comment',
         article: article._id,
         message: `${profile.firstName} commented on your article.`,
@@ -1099,7 +1101,8 @@ export const commentArticle = async (req, res) => {
       pusher.trigger('article-channel', 'new-comment', {
         articleId,
         userId,
-        message: `User ${profile.firstName} commented on your article.`,
+        message: `${profile.firstName} commented on your article.`,
+        articleOwnerNotification:articleOwnerNotification
       });
     }
 
