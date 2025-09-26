@@ -1118,7 +1118,8 @@ export const commentArticle = async (req, res) => {
         mentionedUserId: mentionedProfile.userId,
         articleId,
         message: `You were mentioned in a comment by ${profile.firstName}.`,
-        mentionNotification:mentionNotification
+        notification: mentionNotification,
+        triggeredBy: userId
       });
     }
 
@@ -1138,7 +1139,8 @@ export const commentArticle = async (req, res) => {
         articleId,
         userId,
         message: `${profile.firstName} commented on your article.`,
-        articleOwnerNotification:articleOwnerNotification
+        notification:articleOwnerNotification,
+        triggeredBy: userId
       });
     }
 
