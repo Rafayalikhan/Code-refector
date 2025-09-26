@@ -37,7 +37,7 @@ import {
   saveResult,
   searchLearnData,
   searchLibaryData,
-  
+  mentionUser,
   deleteComment,
   updateComment,
   likeComment,
@@ -174,6 +174,10 @@ const upload = multer({ storage: cloudinaryStorage });
 // });
 
 // Articles Routes //
+
+
+
+router.get("/search", auth, mentionUser);
 
 
 router.get("/get-article",auth,getallArticle);

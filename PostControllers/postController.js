@@ -1004,6 +1004,40 @@ export const deleteReply = async (req, res) => {
   }
 };
 
+
+
+export const mentionUser = async (req,res) =>{
+
+  try {
+    const { q } = req.query;
+    
+    if (!q) {
+      return res.json({ success: true, users: [] });
+    }
+
+    const users = await User.find({
+      $or: [
+        { firstName: { $regex: q, $options: 'i' } },
+        { lastName: { $regex: q, $options: 'i' } },
+        { email: { $regex: q, $options: 'i' } }
+      ]
+    })
+    .select('firstName lastName email profilePicture _id userId')
+    .limit(10);
+
+    res.json({ success: true, users });
+  } catch (error) {
+    console.error('Error searching users:', error);
+    res.status(500).json({ success: false, message: 'Error searching users' });
+  }
+
+
+
+}
+
+
+
+
 export const commentArticle = async (req, res) => {
   try {
     const { articleId } = req.params;
