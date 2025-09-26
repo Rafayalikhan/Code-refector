@@ -177,7 +177,7 @@ const upload = multer({ storage: cloudinaryStorage });
 
 
 
-router.get("/search", auth, mentionUser);
+router.get("/search", auth,mentionUser);
 
 
 router.get("/get-article",auth,getallArticle);
