@@ -1104,7 +1104,8 @@ export const commentArticle = async (req, res) => {
       }
 
       const mentionNotification = new Notification({
-        user: mentionedProfile.userId,  // The mentioned user's ID from Profile
+        user: mentionedProfile.userId,
+        triggeredBy: userId,  // The mentioned user's ID from Profile
         type: 'mention',
         article: article._id,
         message: `${profile.firstName} mentioned you in a comment.`,
@@ -1117,6 +1118,7 @@ export const commentArticle = async (req, res) => {
         mentionedUserId: mentionedProfile.userId,
         articleId,
         message: `You were mentioned in a comment by ${profile.firstName}.`,
+        mentionNotification:mentionNotification
       });
     }
 
