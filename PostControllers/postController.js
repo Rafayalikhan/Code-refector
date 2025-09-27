@@ -1066,9 +1066,7 @@ export const deleteReply = async (req, res) => {
 };
 
 
-
-export const mentionUser = async (req,res) =>{
-
+export const mentionUser = async (req, res) => {
   try {
     const { q } = req.query;
     
@@ -1076,25 +1074,67 @@ export const mentionUser = async (req,res) =>{
       return res.json({ success: true, users: [] });
     }
 
-    const users = await User.find({
+    // ✅ Profile model se search karo with user data populate
+    const profiles = await Profile.find({
       $or: [
         { firstName: { $regex: q, $options: 'i' } },
-        { lastName: { $regex: q, $options: 'i' } },
-        { email: { $regex: q, $options: 'i' } }
+        { lastName: { $regex: q, $options: 'i' } }
       ]
     })
-    .select('firstName lastName email profilePicture _id userId')
+    .populate('userId', 'firstName lastName email') // User data populate karo
+    .select('firstName lastName profilePicture userId _id')
     .limit(10);
 
-    res.json({ success: true, users });
+    // ✅ Proper formatting
+    const formattedUsers = profiles.map(profile => ({
+      id: profile._id, // ✅ Profile ID - comment mentions mein yahi use hoga
+      display: `${profile.firstName} ${profile.lastName}`,
+      email: profile.userId?.email || '',
+      profilePicture: profile.profilePicture,
+      userId: profile.userId?._id // Reference ke liye
+    }));
+
+    console.log('🔍 Mention Search Results from Profiles:', {
+      query: q,
+      found: formattedUsers.length,
+      users: formattedUsers
+    });
+
+    res.json({ success: true, users: formattedUsers });
   } catch (error) {
     console.error('Error searching users:', error);
     res.status(500).json({ success: false, message: 'Error searching users' });
   }
+};
+
+// export const mentionUser = async (req,res) =>{
+
+//   try {
+//     const { q } = req.query;
+    
+//     if (!q) {
+//       return res.json({ success: true, users: [] });
+//     }
+
+//     const users = await User.find({
+//       $or: [
+//         { firstName: { $regex: q, $options: 'i' } },
+//         { lastName: { $regex: q, $options: 'i' } },
+//         { email: { $regex: q, $options: 'i' } }
+//       ]
+//     })
+//     .select('firstName lastName email profilePicture _id userId')
+//     .limit(10);
+
+//     res.json({ success: true, users });
+//   } catch (error) {
+//     console.error('Error searching users:', error);
+//     res.status(500).json({ success: false, message: 'Error searching users' });
+//   }
 
 
 
-}
+// }
 
 
 
