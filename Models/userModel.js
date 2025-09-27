@@ -14,7 +14,7 @@ const UserSchema = new Schema({
    
  profile: { 
     type: Schema.Types.ObjectId, 
-    ref: 'Profile'  // ✅ Yeh honi chahiye
+    ref: 'Profile'  
   },
    
     resetPasswordToken: {

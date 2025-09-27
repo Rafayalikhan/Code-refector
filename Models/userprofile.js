@@ -2,21 +2,6 @@ import mongoose, { Schema } from 'mongoose';
 
 
 
-
-
-
-const filesSchema = new Schema({
-  name: String,
-  fileInfo: Object,
-  fileBucket: String,
-  fileKey: String,
-  location: String,
-  contentType: String,
-  added: { type: Date, default: Date.now },
-});
-
-
-
 const experienceSchema = new mongoose.Schema({
   company: { type: String, required: true },
   position: { type: String, required: true },
