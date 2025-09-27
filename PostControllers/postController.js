@@ -1074,27 +1074,25 @@ export const mentionUser = async (req, res) => {
       return res.json({ success: true, users: [] });
     }
 
-    // ✅ Profile model se search karo with user data populate
-    const profiles = await Profile.find({
+    const users = await User.find({
       $or: [
         { firstName: { $regex: q, $options: 'i' } },
-        { lastName: { $regex: q, $options: 'i' } }
+        { lastName: { $regex: q, $options: 'i' } },
+        { email: { $regex: q, $options: 'i' } }
       ]
     })
-    .populate('userId', 'firstName lastName email') // User data populate karo
-    .select('firstName lastName profilePicture userId _id')
+    .select('firstName lastName email profilePicture _id') // ✅ userId hatao
     .limit(10);
 
-    // ✅ Proper formatting
-    const formattedUsers = profiles.map(profile => ({
-      id: profile._id, // ✅ Profile ID - comment mentions mein yahi use hoga
-      display: `${profile.firstName} ${profile.lastName}`,
-      email: profile.userId?.email || '',
-      profilePicture: profile.profilePicture,
-      userId: profile.userId?._id // Reference ke liye
+    // ✅ Proper format mein data return karo
+    const formattedUsers = users.map(user => ({
+      id: user._id, // ✅ Yeh wohi ID hai jo mention markup mein use hogi
+      display: `${user.firstName} ${user.lastName}`,
+      email: user.email,
+      profilePicture: user.profilePicture
     }));
 
-    console.log('🔍 Mention Search Results from Profiles:', {
+    console.log('🔍 Mention Search Results:', {
       query: q,
       found: formattedUsers.length,
       users: formattedUsers
