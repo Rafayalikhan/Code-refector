@@ -1066,7 +1066,9 @@ export const deleteReply = async (req, res) => {
 };
 
 
-export const mentionUser = async (req, res) => {
+
+export const mentionUser = async (req,res) =>{
+
   try {
     const { q } = req.query;
     
@@ -1081,58 +1083,18 @@ export const mentionUser = async (req, res) => {
         { email: { $regex: q, $options: 'i' } }
       ]
     })
-    .select('firstName lastName email profilePicture _id') // ✅ userId hatao
+    .select('firstName lastName email profilePicture _id userId')
     .limit(10);
 
-    // ✅ Proper format mein data return karo
-    const formattedUsers = users.map(user => ({
-      id: user._id, // ✅ Yeh wohi ID hai jo mention markup mein use hogi
-      display: `${user.firstName} ${user.lastName}`,
-      email: user.email,
-      profilePicture: user.profilePicture
-    }));
-
-    console.log('🔍 Mention Search Results:', {
-      query: q,
-      found: formattedUsers.length,
-      users: formattedUsers
-    });
-
-    res.json({ success: true, users: formattedUsers });
+    res.json({ success: true, users });
   } catch (error) {
     console.error('Error searching users:', error);
     res.status(500).json({ success: false, message: 'Error searching users' });
   }
-};
-
-// export const mentionUser = async (req,res) =>{
-
-//   try {
-//     const { q } = req.query;
-    
-//     if (!q) {
-//       return res.json({ success: true, users: [] });
-//     }
-
-//     const users = await User.find({
-//       $or: [
-//         { firstName: { $regex: q, $options: 'i' } },
-//         { lastName: { $regex: q, $options: 'i' } },
-//         { email: { $regex: q, $options: 'i' } }
-//       ]
-//     })
-//     .select('firstName lastName email profilePicture _id userId')
-//     .limit(10);
-
-//     res.json({ success: true, users });
-//   } catch (error) {
-//     console.error('Error searching users:', error);
-//     res.status(500).json({ success: false, message: 'Error searching users' });
-//   }
 
 
 
-// }
+}
 
 
 
