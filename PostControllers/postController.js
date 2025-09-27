@@ -758,6 +758,7 @@ export const updateCommentJob = async (req, res) => {
 //     });
 //   }
 // };
+
 export const getNotifications = async (req, res) => {
   try {
     const { userId } = req.params;
@@ -765,41 +766,36 @@ export const getNotifications = async (req, res) => {
     const notifications = await Notification.find({ user: userId })
       .sort({ createdAt: -1 })
       .populate('user', 'firstName lastName')
+      .populate('triggeredBy', 'firstName lastName')
       .populate('article', 'text')
-      .populate('triggeredBy', 'firstName lastName');
-  
+      .populate('comment', 'text')
+      .populate('mentions', 'firstName lastName profilePicture'); // 
+
     const notificationsWithProfilePics = await Promise.all(
       notifications.map(async (notification) => {
         try {
-         
-          if (!notification.triggeredBy) {
-            return notification;
+          let triggeredByProfile = null;
+          
+          if (notification.triggeredBy) {
+            triggeredByProfile = await Profile.findOne({ 
+              userId: notification.triggeredBy._id 
+            });
           }
           
-          const profile = await Profile.findOne({ 
-            userId: notification.triggeredBy._id 
-          });
-          
-        
           return {
-            _id: notification._id,
-            user: notification.user,
-            article: notification.article,
-            createdAt: notification.createdAt,
-            isRead: notification.isRead,
-            mentions: notification.mentions,
-            message: notification.message,
-            type: notification.type,
-            triggeredBy: {
+            ...notification.toObject(),
+            triggeredBy: notification.triggeredBy ? {
               _id: notification.triggeredBy._id,
               firstName: notification.triggeredBy.firstName,
               lastName: notification.triggeredBy.lastName,
-              profilePicture: profile?.profilePicture || '' // 
-            }
+              profilePicture: triggeredByProfile?.profilePicture || ''
+            } : null,
+            // 
+            mentions: notification.mentions || []
           };
         } catch (error) {
           console.error('Error processing notification:', error);
-          return notification; // 
+          return notification;
         }
       })
     );
@@ -823,6 +819,71 @@ export const getNotifications = async (req, res) => {
     });
   }
 };
+// export const getNotifications = async (req, res) => {
+//   try {
+//     const { userId } = req.params;
+    
+//     const notifications = await Notification.find({ user: userId })
+//       .sort({ createdAt: -1 })
+//       .populate('user', 'firstName lastName')
+//       .populate('article', 'text')
+//       .populate('triggeredBy', 'firstName lastName');
+  
+//     const notificationsWithProfilePics = await Promise.all(
+//       notifications.map(async (notification) => {
+//         try {
+         
+//           if (!notification.triggeredBy) {
+//             return notification;
+//           }
+          
+//           const profile = await Profile.findOne({ 
+//             userId: notification.triggeredBy._id 
+//           });
+          
+        
+//           return {
+//             _id: notification._id,
+//             user: notification.user,
+//             article: notification.article,
+//             createdAt: notification.createdAt,
+//             isRead: notification.isRead,
+//             mentions: notification.mentions,
+//             message: notification.message,
+//             type: notification.type,
+//             triggeredBy: {
+//               _id: notification.triggeredBy._id,
+//               firstName: notification.triggeredBy.firstName,
+//               lastName: notification.triggeredBy.lastName,
+//               profilePicture: profile?.profilePicture || '' // 
+//             }
+//           };
+//         } catch (error) {
+//           console.error('Error processing notification:', error);
+//           return notification; // 
+//         }
+//       })
+//     );
+    
+//     const unreadCount = await Notification.countDocuments({
+//       user: userId,
+//       isRead: false
+//     });
+
+//     res.status(200).json({
+//       success: true,
+//       notifications: notificationsWithProfilePics,
+//       unreadCount
+//     });
+
+//   } catch(err) {
+//     console.error('Error fetching notifications:', err.message);
+//     res.status(500).json({
+//       success: false,
+//       message: 'Error fetching notifications'
+//     });
+//   }
+// };
 
 
 // export const getNotifications = async (req, res) => {
