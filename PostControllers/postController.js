@@ -1037,12 +1037,15 @@ export const mentionUser = async (req,res) =>{
 
 
 
-
 export const commentArticle = async (req, res) => {
   try {
     const { articleId } = req.params;
     const { text } = req.body;
-    const userId = req.userId; // Get the logged-in user's ID
+    const userId = req.userId; // Commenter (current user)
+
+    console.log('=== 🔍 COMMENT DEBUG START ===');
+    console.log('Commenter User ID:', userId);
+    console.log('Article ID:', articleId);
 
     // Fetch the profile of the commenter
     const profile = await Profile.findOne({ userId });
@@ -1050,101 +1053,131 @@ export const commentArticle = async (req, res) => {
       return res.status(404).json({ message: 'Profile not found' });
     }
 
-    // Detect mentions in the comment text (pattern `@[displayName](userId)`)
+    // Get article details FIRST
+    const article = await Article.findById(articleId);
+    if (!article) {
+      return res.status(404).json({ message: 'Article not found' });
+    }
+
+    console.log('📰 Article Owner ID:', article.userId.toString());
+    console.log('👤 Commenter ID:', userId.toString());
+    console.log('🔍 Same User?', article.userId.toString() === userId.toString());
+
+    // Detect mentions
     const mentionPattern = /@\[(.*?)\]\((.*?)\)/g;
-    const mentionedIds = [];
+    const mentionedUserIds = [];
     let match;
 
-    // Extract and log each mention ID from text
     while ((match = mentionPattern.exec(text)) !== null) {
-      const mentionedUserId = match[2]; // Extract userId directly
-      mentionedIds.push(mentionedUserId);
+      mentionedUserIds.push(match[2]);
     }
 
-    // Fetch profiles for all mentioned IDs to validate and store
-    const mentionedProfiles = await Profile.find({ _id: { $in: mentionedIds } });
-    
-    if (!mentionedProfiles.length) {
-      console.log("No valid profiles found for mentions");
-    }
+    // Fetch mentioned profiles
+    const mentionedProfiles = await Profile.find({ userId: { $in: mentionedUserIds } });
 
-    // Create and save the comment with the author and mention references
+    // Create and save the comment
     const comment = new Comment({
       commentAuthor: profile._id,
       article: articleId,
       userId: userId,
       text: text,
-      mentions: mentionedIds,  // Store the mentioned profiles directly
+      mentions: mentionedUserIds,
     });
 
     await comment.save();
 
-    // Add the comment to the article's comments array
-    const article = await Article.findByIdAndUpdate(
+    // Update article with comment
+    const updatedArticle = await Article.findByIdAndUpdate(
       articleId,
-      { $push: { comments: comment } }, // Push the comment into the comments array
-      { new: true } // Return the updated article
-    )
-      .populate({
-        path: 'comments.commentAuthor',
-        select: 'firstName lastName profilePicture userId',
-      })
-      .populate({
-        path: 'comments.mentions',
-        select: 'firstName lastName profilePicture',
-      });
+      { $push: { comments: comment } },
+      { new: true }
+    ).populate('comments.commentAuthor', 'firstName lastName profilePicture userId');
 
-    // Flag to track if the article owner was mentioned
     let articleOwnerMentioned = false;
 
-    // Send notifications to mentioned users
-    for (const mentionedProfile of mentionedProfiles) {
-      if (mentionedProfile.userId.toString() === article.userId.toString()) {
-        articleOwnerMentioned = true; // Mark that the article owner was mentioned
-      }
-
-      const mentionNotification = new Notification({
-        user: mentionedProfile.userId,  // The mentioned user's ID from Profile
-        type: 'mention',
-        article: article._id,
-        message: `${profile.firstName} mentioned you in a comment.`,
-      });
+    // ✅ CORRECTION: MENTION NOTIFICATIONS
+    if (mentionedProfiles.length > 0) {
+      console.log('🔔 Creating MENTION notifications...');
       
-      await mentionNotification.save();
+      for (const mentionedProfile of mentionedProfiles) {
+        console.log('🎯 Mentioned User ID:', mentionedProfile.userId.toString());
+        
+        // Check if mentioned user is article owner
+        if (mentionedProfile.userId.toString() === article.userId.toString()) {
+          articleOwnerMentioned = true;
+          console.log('⚠️ Article owner was mentioned');
+        }
 
-      // Use Pusher to notify the mentioned user
-      pusher.trigger('article-channel', 'new-mention', {
-        mentionedUserId: mentionedProfile.userId,
-        articleId,
-        message: `You were mentioned in a comment by ${profile.firstName}.`,
-      });
+        // ✅ IMPORTANT: Notification user should be the RECEIVER (mentioned user)
+        const mentionNotification = new Notification({
+          user: mentionedProfile.userId, // ✅ RECEIVER: Mentioned user
+          triggeredBy: userId,           // ✅ SENDER: Commenter
+          type: 'mention',
+          article: article._id,
+          message: `${profile.firstName} mentioned you in a comment.`,
+        });
+        
+        await mentionNotification.save();
+        console.log('✅ Mention notification created for user:', mentionedProfile.userId.toString());
+
+        // Pusher event
+        pusher.trigger('article-channel', 'new-mention', {
+          mentionedUserId: mentionedProfile.userId.toString(), // ✅ RECEIVER
+          articleId: articleId,
+          message: `${profile.firstName} mentioned you in a comment.`,
+          notification: mentionNotification,
+          triggeredBy: userId // ✅ SENDER
+        });
+      }
     }
 
-    // If the article owner wasn't mentioned, send a separate comment notification
-    if (!articleOwnerMentioned && article.userId.toString() !== userId) {
+    // ✅ CORRECTION: COMMENT NOTIFICATION (for article owner)
+    // Only send if article owner is NOT the commenter and NOT mentioned
+    if (!articleOwnerMentioned && article.userId.toString() !== userId.toString()) {
+      console.log('🔔 Creating COMMENT notification for article owner');
+      
       const articleOwnerNotification = new Notification({
-        user: article.userId,
-         triggeredBy: userId,   // The article owner
+        user: article.userId, // ✅ RECEIVER: Article owner
+        triggeredBy: userId,  // ✅ SENDER: Commenter
         type: 'comment',
         article: article._id,
-        message: `${profile.firstName} ${profile.lastName} commented on your article.`,
+        message: `${profile.firstName} commented on your article.`,
       });
+      
       await articleOwnerNotification.save();
+      console.log('✅ Comment notification created for article owner:', article.userId.toString());
 
-      // Notify the article owner
+      // ✅ CORRECTION: Pusher event - userId should be the RECEIVER (article owner)
       pusher.trigger('article-channel', 'new-comment', {
-        articleId,
-        userId,
-        message: `${profile.firstName} ${profile.lastName}commented on your article.`,
-        triggeredBy: userId,
-        notification: articleOwnerNotification 
+        userId: article.userId.toString(), // ✅ RECEIVER: Article owner
+        articleId: articleId,
+        message: `${profile.firstName} commented on your article.`,
+        notification: articleOwnerNotification,
+        triggeredBy: userId // ✅ SENDER: Commenter
+      });
+      console.log('📢 Pusher comment event sent to user:', article.userId.toString());
+    } else {
+      console.log('ℹ️ Comment notification skipped. Reasons:', {
+        articleOwnerMentioned,
+        isCommenter: article.userId.toString() === userId.toString()
       });
     }
 
-    res.status(200).json({ message: 'Comment added successfully.', article });
+    console.log('=== ✅ COMMENT PROCESS COMPLETE ===');
+
+    res.status(200).json({ 
+      success: true, 
+      message: 'Comment added successfully.', 
+      article: updatedArticle 
+    });
+    
   } catch (error) {
-    console.error('Error commenting on article:', error);
-    res.status(500).json({ message: 'An error occurred while commenting on the article.' });
+    console.error('❌ Error commenting on article:', error);
+    res.status(500).json({ 
+      success: false, 
+      message: 'An error occurred while commenting on the article.',
+      error: error.message 
+    });
   }
 };
 
