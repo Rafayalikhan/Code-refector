@@ -758,7 +758,6 @@ export const updateCommentJob = async (req, res) => {
 //     });
 //   }
 // };
-
 export const getNotifications = async (req, res) => {
   try {
     const { userId } = req.params;
@@ -766,36 +765,41 @@ export const getNotifications = async (req, res) => {
     const notifications = await Notification.find({ user: userId })
       .sort({ createdAt: -1 })
       .populate('user', 'firstName lastName')
-      .populate('triggeredBy', 'firstName lastName')
       .populate('article', 'text')
-      .populate('comment', 'text')
-      .populate('mentions', 'firstName lastName profilePicture'); // 
-
+      .populate('triggeredBy', 'firstName lastName');
+  
     const notificationsWithProfilePics = await Promise.all(
       notifications.map(async (notification) => {
         try {
-          let triggeredByProfile = null;
-          
-          if (notification.triggeredBy) {
-            triggeredByProfile = await Profile.findOne({ 
-              userId: notification.triggeredBy._id 
-            });
+         
+          if (!notification.triggeredBy) {
+            return notification;
           }
           
+          const profile = await Profile.findOne({ 
+            userId: notification.triggeredBy._id 
+          });
+          
+        
           return {
-            ...notification.toObject(),
-            triggeredBy: notification.triggeredBy ? {
+            _id: notification._id,
+            user: notification.user,
+            article: notification.article,
+            createdAt: notification.createdAt,
+            isRead: notification.isRead,
+            mentions: notification.mentions,
+            message: notification.message,
+            type: notification.type,
+            triggeredBy: {
               _id: notification.triggeredBy._id,
               firstName: notification.triggeredBy.firstName,
               lastName: notification.triggeredBy.lastName,
-              profilePicture: triggeredByProfile?.profilePicture || ''
-            } : null,
-            // 
-            mentions: notification.mentions || []
+              profilePicture: profile?.profilePicture || '' // 
+            }
           };
         } catch (error) {
           console.error('Error processing notification:', error);
-          return notification;
+          return notification; // 
         }
       })
     );
@@ -819,71 +823,6 @@ export const getNotifications = async (req, res) => {
     });
   }
 };
-// export const getNotifications = async (req, res) => {
-//   try {
-//     const { userId } = req.params;
-    
-//     const notifications = await Notification.find({ user: userId })
-//       .sort({ createdAt: -1 })
-//       .populate('user', 'firstName lastName')
-//       .populate('article', 'text')
-//       .populate('triggeredBy', 'firstName lastName');
-  
-//     const notificationsWithProfilePics = await Promise.all(
-//       notifications.map(async (notification) => {
-//         try {
-         
-//           if (!notification.triggeredBy) {
-//             return notification;
-//           }
-          
-//           const profile = await Profile.findOne({ 
-//             userId: notification.triggeredBy._id 
-//           });
-          
-        
-//           return {
-//             _id: notification._id,
-//             user: notification.user,
-//             article: notification.article,
-//             createdAt: notification.createdAt,
-//             isRead: notification.isRead,
-//             mentions: notification.mentions,
-//             message: notification.message,
-//             type: notification.type,
-//             triggeredBy: {
-//               _id: notification.triggeredBy._id,
-//               firstName: notification.triggeredBy.firstName,
-//               lastName: notification.triggeredBy.lastName,
-//               profilePicture: profile?.profilePicture || '' // 
-//             }
-//           };
-//         } catch (error) {
-//           console.error('Error processing notification:', error);
-//           return notification; // 
-//         }
-//       })
-//     );
-    
-//     const unreadCount = await Notification.countDocuments({
-//       user: userId,
-//       isRead: false
-//     });
-
-//     res.status(200).json({
-//       success: true,
-//       notifications: notificationsWithProfilePics,
-//       unreadCount
-//     });
-
-//   } catch(err) {
-//     console.error('Error fetching notifications:', err.message);
-//     res.status(500).json({
-//       success: false,
-//       message: 'Error fetching notifications'
-//     });
-//   }
-// };
 
 
 // export const getNotifications = async (req, res) => {
@@ -1098,11 +1037,12 @@ export const mentionUser = async (req,res) =>{
 
 
 
+
 export const commentArticle = async (req, res) => {
   try {
     const { articleId } = req.params;
-    const { text, mentionedUsers = [] } = req.body; // ✅ Frontend se mentionedUsers receive karo
-    const userId = req.userId;
+    const { text } = req.body;
+    const userId = req.userId; // Get the logged-in user's ID
 
     // Fetch the profile of the commenter
     const profile = await Profile.findOne({ userId });
@@ -1110,251 +1050,104 @@ export const commentArticle = async (req, res) => {
       return res.status(404).json({ message: 'Profile not found' });
     }
 
-    // ✅ TWO METHODS: Frontend se mentionedUsers ya text se extract
-    let finalMentionedIds = [];
-    
-    // Method 1: Frontend se mentionedUsers array use karo
-    if (mentionedUsers && mentionedUsers.length > 0) {
-      finalMentionedIds = mentionedUsers.map(user => user.userId);
-    } 
-    // Method 2: Fallback - text se extract karo
-    else {
-      const mentionPattern = /@\[(.*?)\]\((.*?)\)/g;
-      let match;
-      while ((match = mentionPattern.exec(text)) !== null) {
-        finalMentionedIds.push(match[2]);
-      }
+    // Detect mentions in the comment text (pattern `@[displayName](userId)`)
+    const mentionPattern = /@\[(.*?)\]\((.*?)\)/g;
+    const mentionedIds = [];
+    let match;
+
+    // Extract and log each mention ID from text
+    while ((match = mentionPattern.exec(text)) !== null) {
+      const mentionedUserId = match[2]; // Extract userId directly
+      mentionedIds.push(mentionedUserId);
     }
 
-    console.log('🔍 Final Mentioned IDs:', finalMentionedIds);
+    // Fetch profiles for all mentioned IDs to validate and store
+    const mentionedProfiles = await Profile.find({ _id: { $in: mentionedIds } });
+    
+    if (!mentionedProfiles.length) {
+      console.log("No valid profiles found for mentions");
+    }
 
-    // Fetch profiles for mentions
-    const mentionedProfiles = await Profile.find({ 
-      _id: { $in: finalMentionedIds } 
-    }).populate('userId', 'firstName lastName');
-
-    console.log('🔍 Found Mentioned Profiles:', mentionedProfiles.length);
-
-    // Create comment
+    // Create and save the comment with the author and mention references
     const comment = new Comment({
       commentAuthor: profile._id,
       article: articleId,
       userId: userId,
       text: text,
-      mentions: finalMentionedIds,
+      mentions: mentionedIds,  // Store the mentioned profiles directly
     });
 
     await comment.save();
 
-    // Update article
-    const article = await Article.findById(articleId);
-    if (!article) {
-      return res.status(404).json({ message: 'Article not found' });
-    }
+    // Add the comment to the article's comments array
+    const article = await Article.findByIdAndUpdate(
+      articleId,
+      { $push: { comments: comment } }, // Push the comment into the comments array
+      { new: true } // Return the updated article
+    )
+      .populate({
+        path: 'comments.commentAuthor',
+        select: 'firstName lastName profilePicture userId',
+      })
+      .populate({
+        path: 'comments.mentions',
+        select: 'firstName lastName profilePicture',
+      });
 
-    article.comments.push(comment);
-    await article.save();
-
-    // ✅ FIXED: Mention Notifications
+    // Flag to track if the article owner was mentioned
     let articleOwnerMentioned = false;
 
+    // Send notifications to mentioned users
     for (const mentionedProfile of mentionedProfiles) {
-      const mentionedUserId = mentionedProfile.userId._id.toString();
-      
-      console.log('🔔 Creating mention notification for:', mentionedUserId);
-      
-      // Check if article owner is mentioned
-      if (mentionedUserId === article.userId.toString()) {
-        articleOwnerMentioned = true;
+      if (mentionedProfile.userId.toString() === article.userId.toString()) {
+        articleOwnerMentioned = true; // Mark that the article owner was mentioned
       }
 
-      // Create mention notification
       const mentionNotification = new Notification({
-        user: mentionedUserId, // ✅ Correct: mentioned user ko notification
-        triggeredBy: userId,   // ✅ Correct: jisne mention kiya
+        user: mentionedProfile.userId,
+          triggeredBy: userId,  // The mentioned user's ID from Profile
         type: 'mention',
-        article: articleId,
-        comment: comment._id,
-        message: `${profile.firstName} ${profile.lastName} mentioned you in a comment.`,
-        mentions: [mentionedProfile._id] // ✅ Mention store karo
+        article: article._id,
+        message: `${profile.firstName} mentioned you in a comment.`,
       });
       
       await mentionNotification.save();
 
-      console.log('📢 Pusher triggering for mention:', mentionedUserId);
-
-      // ✅ CORRECT Pusher trigger
+      // Use Pusher to notify the mentioned user
       pusher.trigger('article-channel', 'new-mention', {
-        mentionedUserId: mentionedUserId, // ✅ Yeh important hai
-        articleId: articleId,
-        commentId: comment._id,
-        message: `${profile.firstName} mentioned you in a comment.`,
-        notification: mentionNotification,
-        triggeredBy: userId
+        mentionedUserId: mentionedProfile.userId,
+        articleId,
+        message: `You were mentioned in a comment by ${profile.firstName}.`,
+        mentionNotification:mentionNotification
       });
     }
 
-    // ✅ Article owner ko comment notification (agar mention nahi hua toh)
-    if (!articleOwnerMentioned && article.userId.toString() !== userId.toString()) {
-      console.log('🔔 Creating comment notification for article owner');
-      
+    // If the article owner wasn't mentioned, send a separate comment notification
+    if (!articleOwnerMentioned && article.userId.toString() !== userId) {
       const articleOwnerNotification = new Notification({
         user: article.userId,
-        triggeredBy: userId,
+         triggeredBy: userId,   // The article owner
         type: 'comment',
-        article: articleId,
-        comment: comment._id,
+        article: article._id,
         message: `${profile.firstName} commented on your article.`,
       });
-      
       await articleOwnerNotification.save();
 
+      // Notify the article owner
       pusher.trigger('article-channel', 'new-comment', {
-        articleId: articleId,
-        userId: article.userId, // ✅ Article owner ko bhejo
+        articleId,
+        userId,
         message: `${profile.firstName} commented on your article.`,
-        notification: articleOwnerNotification,
-        triggeredBy: userId
+        articleOwnerNotification:articleOwnerNotification
       });
     }
 
-    // Populate and return response
-    const populatedArticle = await Article.findById(articleId)
-      .populate({
-        path: 'comments',
-        populate: [
-          { path: 'commentAuthor', select: 'firstName lastName profilePicture userId' },
-          { path: 'mentions', select: 'firstName lastName profilePicture' }
-        ]
-      })
-      .populate('author', 'firstName lastName profilePicture');
-
-    res.status(200).json({ 
-      message: 'Comment added successfully.', 
-      article: populatedArticle 
-    });
-
+    res.status(200).json({ message: 'Comment added successfully.', article });
   } catch (error) {
-    console.error('❌ Error commenting on article:', error);
-    res.status(500).json({ 
-      message: 'An error occurred while commenting on the article.' 
-    });
+    console.error('Error commenting on article:', error);
+    res.status(500).json({ message: 'An error occurred while commenting on the article.' });
   }
 };
-
-
-// export const commentArticle = async (req, res) => {
-//   try {
-//     const { articleId } = req.params;
-//     const { text } = req.body;
-//     const userId = req.userId; // Get the logged-in user's ID
-
-//     // Fetch the profile of the commenter
-//     const profile = await Profile.findOne({ userId });
-//     if (!profile) {
-//       return res.status(404).json({ message: 'Profile not found' });
-//     }
-
-//     // Detect mentions in the comment text (pattern `@[displayName](userId)`)
-//     const mentionPattern = /@\[(.*?)\]\((.*?)\)/g;
-//     const mentionedIds = [];
-//     let match;
-
-//     // Extract and log each mention ID from text
-//     while ((match = mentionPattern.exec(text)) !== null) {
-//       const mentionedUserId = match[2]; // Extract userId directly
-//       mentionedIds.push(mentionedUserId);
-//     }
-
-//     // Fetch profiles for all mentioned IDs to validate and store
-//     const mentionedProfiles = await Profile.find({ _id: { $in: mentionedIds } });
-    
-//     if (!mentionedProfiles.length) {
-//       console.log("No valid profiles found for mentions");
-//     }
-
-//     // Create and save the comment with the author and mention references
-//     const comment = new Comment({
-//       commentAuthor: profile._id,
-//       article: articleId,
-//       userId: userId,
-//       text: text,
-//       mentions: mentionedIds,  // Store the mentioned profiles directly
-//     });
-
-//     await comment.save();
-
-//     // Add the comment to the article's comments array
-//     const article = await Article.findByIdAndUpdate(
-//       articleId,
-//       { $push: { comments: comment } }, // Push the comment into the comments array
-//       { new: true } // Return the updated article
-//     )
-//       .populate({
-//         path: 'comments.commentAuthor',
-//         select: 'firstName lastName profilePicture userId',
-//       })
-//       .populate({
-//         path: 'comments.mentions',
-//         select: 'firstName lastName profilePicture',
-//       });
-
-//     // Flag to track if the article owner was mentioned
-//     let articleOwnerMentioned = false;
-
-//     // Send notifications to mentioned users
-//     for (const mentionedProfile of mentionedProfiles) {
-//       if (mentionedProfile.userId.toString() === article.userId.toString()) {
-//         articleOwnerMentioned = true; // Mark that the article owner was mentioned
-//       }
-
-//       const mentionNotification = new Notification({
-//         user: mentionedProfile.userId,
-//         triggeredBy: userId,  // The mentioned user's ID from Profile
-//         type: 'mention',
-//         article: article._id,
-//         message: `${profile.firstName} mentioned you in a comment.`,
-//       });
-      
-//       await mentionNotification.save();
-
-//       // Use Pusher to notify the mentioned user
-//       pusher.trigger('article-channel', 'new-mention', {
-//         mentionedUserId: mentionedProfile.userId,
-//         articleId,
-//         message: `You were mentioned in a comment by ${profile.firstName}.`,
-//         notification: mentionNotification,
-//         triggeredBy: userId
-//       });
-//     }
-
-//     // If the article owner wasn't mentioned, send a separate comment notification
-//     if (!articleOwnerMentioned && article.userId.toString() !== userId) {
-//       const articleOwnerNotification = new Notification({
-//         user: article.userId,
-//          triggeredBy: userId,   // The article owner
-//         type: 'comment',
-//         article: article._id,
-//         message: `${profile.firstName} commented on your article.`,
-//       });
-//       await articleOwnerNotification.save();
-
-//       // Notify the article owner
-//       pusher.trigger('article-channel', 'new-comment', {
-//         articleId,
-//         userId,
-//         message: `${profile.firstName} commented on your article.`,
-//         notification:articleOwnerNotification,
-//         triggeredBy: userId
-//       });
-//     }
-
-//     res.status(200).json({ message: 'Comment added successfully.', article });
-//   } catch (error) {
-//     console.error('Error commenting on article:', error);
-//     res.status(500).json({ message: 'An error occurred while commenting on the article.' });
-//   }
-// };
 
 // export const commentArticle = async (req, res) => {
 //   try {
