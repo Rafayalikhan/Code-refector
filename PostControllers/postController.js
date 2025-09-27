@@ -1136,7 +1136,7 @@ export const commentArticle = async (req, res) => {
         articleId,
         userId,
         message: `${profile.firstName} ${profile.lastName}commented on your article.`,
-       
+        triggeredBy: userId,
       });
     }
 
