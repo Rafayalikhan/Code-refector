@@ -1104,8 +1104,7 @@ export const commentArticle = async (req, res) => {
       }
 
       const mentionNotification = new Notification({
-        user: mentionedProfile.userId,
-          triggeredBy: userId,  // The mentioned user's ID from Profile
+        user: mentionedProfile.userId,  // The mentioned user's ID from Profile
         type: 'mention',
         article: article._id,
         message: `${profile.firstName} mentioned you in a comment.`,
@@ -1118,7 +1117,6 @@ export const commentArticle = async (req, res) => {
         mentionedUserId: mentionedProfile.userId,
         articleId,
         message: `You were mentioned in a comment by ${profile.firstName}.`,
-        mentionNotification:mentionNotification
       });
     }
 
@@ -1129,7 +1127,7 @@ export const commentArticle = async (req, res) => {
          triggeredBy: userId,   // The article owner
         type: 'comment',
         article: article._id,
-        message: `${profile.firstName} commented on your article.`,
+        message: `${profile.firstName} ${profile.lastName} commented on your article.`,
       });
       await articleOwnerNotification.save();
 
@@ -1137,7 +1135,7 @@ export const commentArticle = async (req, res) => {
       pusher.trigger('article-channel', 'new-comment', {
         articleId,
         userId,
-        message: `${profile.firstName} commented on your article.`,
+        message: `${profile.firstName} ${profile.lastName}commented on your article.`,
        
       });
     }
