@@ -1138,7 +1138,7 @@ export const commentArticle = async (req, res) => {
         articleId,
         userId,
         message: `${profile.firstName} commented on your article.`,
-        articleOwnerNotification:articleOwnerNotification
+       
       });
     }
 
