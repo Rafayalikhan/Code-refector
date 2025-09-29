@@ -10,7 +10,7 @@ const notificationSchema = new Schema({
   type: {
     type: String,
     required: true,
-    enum: ['like', 'comment', 'reply', 'share' ,'mention'] // Add all possible notification types here
+    enum: ['like', 'comment', 'reply', 'share' ,'mention','issue'] // Add all possible notification types here
   },
 
   mentions: [
