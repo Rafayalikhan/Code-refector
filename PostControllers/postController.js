@@ -4012,53 +4012,146 @@ export const getallIssue = async (req, res) => {
 
 // Create Issue //
 
+// export const createIssue = async (req, res) => {
+//   try {
+//     const { text } = req.body;
+//     const file = req.file;
+//     const userId = req.userId;
+
+//     if (!file || !file.originalname) {
+//       return res.status(400).json({ message: 'Invalid file data' });
+//     }
+
+//     const result = await cloudinary.uploader.upload(file.path, {
+//       folder: 'Issue',
+//     });
+
+//     const user = await User.findById(userId);
+//     if (!user) {
+//       return res.status(404).json({ message: 'User not found' });
+//     }
+
+//     const profile = await Profile.findOne({ userId });
+//     if (!profile) {
+//       return res.status(404).json({ message: 'Profile not found' });
+//     }
+
+//     const issue = new Issue({
+//       text: text,
+//       file: result.secure_url,
+//       userId: req.userId,
+//       author: profile._id  
+//     });
+
+//     await issue.save();
+
+//     const populatedIssue = await Issue.findById(issue._id)
+//       .populate('author', 'firstName lastName profilePicture')
+//       .exec();
+
+//     //  NEW: SEND NOTIFICATIONS TO ALL USERS (EXCEPT CREATOR)
+//     try {
+//       // Get all users except the one who created the issue
+//       const allUsers = await User.find({ _id: { $ne: userId } }).select('_id');
+      
+//       console.log(` Sending issue notifications to ${allUsers.length} users`);
+
+//       // Create notifications for all users
+//       const notificationPromises = allUsers.map(async (targetUser) => {
+//         const notification = new Notification({
+//           user: targetUser._id, // Other users
+//           triggeredBy: userId,   // Issue creator
+//           type: 'issue',
+//           issue: issue._id,
+//           message: `${user.firstName} ${user.lastName} reported a new issue.`,
+//         });
+
+//         await notification.save();
+
+//         // Pusher trigger for real-time notification
+//         pusher.trigger('article-channel', 'new-issue', {
+//           userId: targetUser._id, // Receiver user ID
+//           issueId: issue._id,
+//           message: `${user.firstName} reported a new issue.`,
+//           notification: notification,
+//           triggeredBy: userId
+//         });
+
+//         return notification;
+//       });
+
+//       await Promise.all(notificationPromises);
+//       console.log(' Issue notifications sent successfully');
+
+//     } catch (notifError) {
+//       console.error(' Error sending issue notifications:', notifError);
+//       // Don't fail the main request if notifications fail
+//     }
+
+//     res.status(201).json({
+//       issue: populatedIssue,
+//       message: "Successfully created",
+//       success: true
+//     });
+
+//   } catch (error) {
+//     console.error('Error creating issue:', error);
+//     res.status(500).json({ 
+//       message: 'Error creating issue',
+//       success: false
+//     });
+//   }
+// };
+
+
 export const createIssue = async (req, res) => {
-  try {
-    const { text } = req.body;
-    const file = req.file;
-    const userId = req.userId;
 
-    if (!file || !file.originalname) {
-      return res.status(400).json({ message: 'Invalid file data' });
-    }
+  const {text} = req.body;
+  const file  = req.file;
+  const userId = req.userId;
+  // const {userId} = req.params;
+  
+  if (!file || !file.originalname) {
+    return res.status(400).json({ message: 'Invalid file data' });
+  }
 
-    const result = await cloudinary.uploader.upload(file.path, {
-      folder: 'Issue',
-    });
+const result = await cloudinary.uploader.upload(file.path, {
+  folder: 'Issue', // Optional folder organization in Cloudinary
+});
 
-    const user = await User.findById(userId);
-    if (!user) {
-      return res.status(404).json({ message: 'User not found' });
-    }
 
-    const profile = await Profile.findOne({ userId });
-    if (!profile) {
-      return res.status(404).json({ message: 'Profile not found' });
-    }
+const user = await User.findById(userId);
+if (!user) {
+  return res.status(404).json({ message: 'User not found' });
+}
 
-    const issue = new Issue({
-      text: text,
-      file: result.secure_url,
-      userId: req.userId,
-      author: profile._id  
-    });
 
-    await issue.save();
+const profile = await Profile.findOne({ userId });
+if (!profile) {
+  return res.status(404).json({ message: 'Profile not found' });
+}
 
-    const populatedIssue = await Issue.findById(issue._id)
+
+
+  
+  
+  const issue = new Issue({
+    text:text,
+    file:result.secure_url,
+    userId: req.userId,
+    author: profile._id  
+  });
+
+  await issue.save();
+
+      const populatedIssue = await Issue.findById(issue._id)
       .populate('author', 'firstName lastName profilePicture')
       .exec();
 
-    //  NEW: SEND NOTIFICATIONS TO ALL USERS (EXCEPT CREATOR)
-    try {
-      // Get all users except the one who created the issue
-      const allUsers = await User.find({ _id: { $ne: userId } }).select('_id');
-      
-      console.log(` Sending issue notifications to ${allUsers.length} users`);
 
-      // Create notifications for all users
-      const notificationPromises = allUsers.map(async (targetUser) => {
-        const notification = new Notification({
+
+
+      const notification = new Notification({
           user: targetUser._id, // Other users
           triggeredBy: userId,   // Issue creator
           type: 'issue',
@@ -4074,85 +4167,26 @@ export const createIssue = async (req, res) => {
           issueId: issue._id,
           message: `${user.firstName} reported a new issue.`,
           notification: notification,
+          // owner trigger id//
           triggeredBy: userId
         });
 
         return notification;
-      });
+ 
 
-      await Promise.all(notificationPromises);
-      console.log(' Issue notifications sent successfully');
 
-    } catch (notifError) {
-      console.error(' Error sending issue notifications:', notifError);
-      // Don't fail the main request if notifications fail
-    }
 
-    res.status(201).json({
-      issue: populatedIssue,
-      message: "Successfully created",
-      success: true
-    });
 
-  } catch (error) {
-    console.error('Error creating issue:', error);
-    res.status(500).json({ 
-      message: 'Error creating issue',
-      success: false
-    });
-  }
+
+
+
+
+  res.status(201).json({
+    issue:populatedIssue,
+    message: "succsessfully created",
+  });
+
 };
-// export const createIssue = async (req, res) => {
-
-//   const {text} = req.body;
-//   const file  = req.file;
-//   const userId = req.userId;
-//   // const {userId} = req.params;
-  
-//   if (!file || !file.originalname) {
-//     return res.status(400).json({ message: 'Invalid file data' });
-//   }
-
-// const result = await cloudinary.uploader.upload(file.path, {
-//   folder: 'Issue', // Optional folder organization in Cloudinary
-// });
-
-
-// const user = await User.findById(userId);
-// if (!user) {
-//   return res.status(404).json({ message: 'User not found' });
-// }
-
-
-// const profile = await Profile.findOne({ userId });
-// if (!profile) {
-//   return res.status(404).json({ message: 'Profile not found' });
-// }
-
-
-
-  
-  
-//   const issue = new Issue({
-//     text:text,
-//     file:result.secure_url,
-//     userId: req.userId,
-//     author: profile._id  
-//   });
-
-//   await issue.save();
-
-//       const populatedIssue = await Issue.findById(issue._id)
-//       .populate('author', 'firstName lastName profilePicture')
-//       .exec();
-
-
-//   res.status(201).json({
-//     issue:populatedIssue,
-//     message: "succsessfully created",
-//   });
-
-// };
 
 // Update Issue//
 
