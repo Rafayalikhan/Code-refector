@@ -4171,15 +4171,8 @@ if (!profile) {
           triggeredBy: userId
         });
 
-        return notification;
+  
  
-
-
-
-
-
-
-
 
   res.status(201).json({
     issue:populatedIssue,
