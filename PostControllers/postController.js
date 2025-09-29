@@ -311,6 +311,7 @@ if (comment.userId.toString() !== userId) {
   // Create notification only if the article is not liked by its owner
   const notification = new Notification({
     user: comment.userId,
+    triggeredBy: userId,
     type: 'like',
     article: article._id,
     message: `${user.firstName} ${user.lastName} liked your comment.`,
@@ -321,8 +322,8 @@ if (comment.userId.toString() !== userId) {
   pusher.trigger('article-channel', 'like-comment', {
     articleId,
     commentId,
-    userId,
-  
+    userId: article.userId.toString(),
+  notification:notification
   });
 
   // Emit socket event to the article owner
