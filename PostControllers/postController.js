@@ -322,8 +322,11 @@ if (comment.userId.toString() !== userId) {
   pusher.trigger('article-channel', 'like-comment', {
     articleId,
     commentId,
-    userId: article.userId.toString(),
-  notification:notification
+    message: `${user.firstName} ${user.lastName} liked your comment.`,
+    userId: comment.userId.toString(),
+     triggeredBy: userId,
+  notification:notification,
+  triggeredBy: userId
   });
 
   // Emit socket event to the article owner
