@@ -146,6 +146,102 @@ export const handleRunPrompt = async (req, res) => {
 
 
 
+export const markNotificationAsRead = async (req, res) => {
+  try {
+    const { notificationId } = req.params;
+    const userId = req.userId; // Authenticated user
+
+    console.log('🔔 Marking notification as read:', { notificationId, userId });
+
+    // Find notification and verify it belongs to the user
+    const notification = await Notification.findOne({
+      _id: notificationId,
+      user: userId
+    });
+
+    if (!notification) {
+      return res.status(404).json({
+        success: false,
+        message: 'Notification not found or access denied'
+      });
+    }
+
+    // Update notification
+    notification.isRead = true;
+    await notification.save();
+
+    console.log('✅ Notification marked as read:', notificationId);
+
+    res.status(200).json({
+      success: true,
+      message: 'Notification marked as read',
+      notification
+    });
+
+  } catch (error) {
+    console.error('❌ Error marking notification as read:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error marking notification as read',
+      error: error.message
+    });
+  }
+};
+
+
+
+
+export const markAllNotificationsAsRead = async (req, res) => {
+  try {
+    const { userId } = req.params;
+    const authenticatedUserId = req.userId;
+
+    console.log('🔔 Marking all notifications as read:', { 
+      targetUserId: userId, 
+      authenticatedUserId 
+    });
+
+    // Verify the user is updating their own notifications
+    if (userId !== authenticatedUserId.toString()) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied - can only update own notifications'
+      });
+    }
+
+    // Update all unread notifications for the user
+    const result = await Notification.updateMany(
+      {
+        user: userId,
+        isRead: false
+      },
+      {
+        $set: { isRead: true }
+      }
+    );
+
+    console.log('✅ All notifications marked as read:', {
+      userId,
+      modifiedCount: result.modifiedCount
+    });
+
+    res.status(200).json({
+      success: true,
+      message: `Marked ${result.modifiedCount} notifications as read`,
+      modifiedCount: result.modifiedCount
+    });
+
+  } catch (error) {
+    console.error('❌ Error marking all notifications as read:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error marking all notifications as read',
+      error: error.message
+    });
+  }
+};
+
+
 
 
 
@@ -4007,6 +4103,13 @@ export const getallIssue = async (req, res) => {
     res.status(500).json({ message: 'An error occurred while fetching the articles.', error: error.message });
   }
 };
+
+
+
+
+
+
+
 
 
 

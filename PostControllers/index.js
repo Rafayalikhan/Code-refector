@@ -79,6 +79,9 @@ import {
   getUniqueCountries,
   getGroupedLocations,
   getSearchSuggestions,
+  markNotificationAsRead,
+  markAllNotificationsAsRead,
+
  GetJobApi,
 
 } from "../PostControllers/postController.js";
@@ -218,8 +221,8 @@ router.put(
 
 
 
-
-
+router.patch('/notifications/:notificationId/read', auth, markNotificationAsRead);
+router.patch('/notifications/:userId/read-all', auth, markAllNotificationsAsRead);
 
 // router.post('/profile/upload-picture/:id',auth,upload.single("file"),uploadProfilePic)
 
