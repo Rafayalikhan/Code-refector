@@ -9,7 +9,7 @@ import { Article } from "../Models/article.js";
 import { Feedback } from "../Models/feedback.js";
 import axios from 'axios';
 import { Resend } from 'resend';
-
+import { isValidEmail } from '../utils/emailValidator.js';
 
 
 
@@ -209,64 +209,141 @@ export const linkedinCallback = async (req, res) => {
 
      
            // Sign Up Function Start //
-
 export const Signup = async (req, res, next) => {
-  const { firstName, lastName, email, password,userId} = req.body;
+  try {
+    const { firstName, lastName, email, password } = req.body;
 
-  //checking user is already exits//
+    console.log(' Signup attempt:', { email, firstName });
 
-  const exitsUser = await User.findOne({ email: email });
-  if (exitsUser) {
-    return res.status(400).json({ message: "user is already exists" });
+    // Step 1: Email validation
+    const emailValidation = isValidEmail(email);
+    if (!emailValidation.isValid) {
+      return res.status(400).json({ 
+        success: false,
+        message: emailValidation.reason || 'Invalid email address'
+      });
+    }
+
+    // Step 2: Check if user already exists
+    const existingUser = await User.findOne({ email: email.toLowerCase() });
+    if (existingUser) {
+      return res.status(400).json({ 
+        success: false,
+        message: "User already exists with this email" 
+      });
+    }
+
+    // Step 3: Password strength check
+    if (password.length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: "Password must be at least 6 characters long"
+      });
+    }
+
+    // Step 4: Generate hashed password
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(password, salt);
+
+    // Step 5: Create user
+    const user = await User.create({
+      firstName: firstName.trim(),
+      lastName: lastName.trim(),
+      email: email.toLowerCase(),
+      password: hashedPassword,
+    });
+
+    // Step 6: Create user profile
+    const newProfile = await Profile.create({
+      userId: user._id,
+      firstName: firstName.trim(),
+      lastName: lastName.trim(),
+    });
+
+    // Step 7: Generate token
+    const token = jwt.sign({ email: user.email, id: user._id }, SECRET_KEY);
+
+    console.log(' User registered successfully:', user.email);
+
+    res.status(201).json({
+      success: true,
+      message: 'Account created successfully',
+      user: {
+        id: user._id,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        email: user.email
+      },
+      token,
+      profile: newProfile
+    });
+
+  } catch (error) {
+    console.error(' Signup error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Internal server error during registration'
+    });
   }
+};
 
-  // genetare hashed password//
-  const salt = await bcrypt.genSalt(10);
-  const hashedPassword = await bcrypt.hash(password, salt);
+// export const Signup = async (req, res, next) => {
+//   const { firstName, lastName, email, password,userId} = req.body;
 
-  // craete user //
+//   //checking user is already exits//
 
-  const user = await User.create({
-    firstName: firstName,
-    lastName: lastName,
-    email: email,
-    password: hashedPassword,
+//   const exitsUser = await User.findOne({ email: email });
+//   if (exitsUser) {
+//     return res.status(400).json({ message: "user is already exists" });
+//   }
+
+//   // genetare hashed password//
+//   const salt = await bcrypt.genSalt(10);
+//   const hashedPassword = await bcrypt.hash(password, salt);
+
+//   // craete user //
+
+//   const user = await User.create({
+//     firstName: firstName,
+//     lastName: lastName,
+//     email: email,
+//     password: hashedPassword,
    
 
-  });
+//   });
  
   
   
-   // Create user profile
-   const newProfile = await Profile.create({
-    userId:user._id,
-    // userId:req.userId,
+//    // Create user profile
+//    const newProfile = await Profile.create({
+//     userId:user._id,
+//     // userId:req.userId,
       
-        firstName,
-        lastName,
+//         firstName,
+//         lastName,
        
-        // experience,
-        // education,
+//         // experience,
+//         // education,
       
 
-    // Any other fields you want to include in the profile
-  });
+//     // Any other fields you want to include in the profile
+//   });
 
 
 
 
 
-  // generating token logic //
+//   // generating token logic //
 
-  const token = jwt.sign({ email: user.email, id: user._id }, SECRET_KEY);
+//   const token = jwt.sign({ email: user.email, id: user._id }, SECRET_KEY);
 
-  res.status(200).json({
-    success: true,
-    user,
-    token,
-    newProfile
-  });
-};
+//   res.status(200).json({
+//     success: true,
+//     user,
+//     token,
+//     newProfile
+//   });
+// };
 
 // Sign Up Function End //
 
