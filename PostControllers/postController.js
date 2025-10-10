@@ -22,7 +22,7 @@ import natural from 'natural';
 // import { Configuration, OpenAIApi } from 'openai';
 // import { Configuration, OpenAIApi } from "openai"
 import  { OpenAIApi,Configuration } from 'openai';
-
+import { sendIssueNotificationEmail } from '../utils/emailService.js';
 
 
 
@@ -4114,24 +4114,26 @@ export const getallIssue = async (req, res) => {
 
 
 // Create Issue //
+
+
 export const createIssue = async (req, res) => {
   try {
     const { text } = req.body;
     const file = req.file;
     const userId = req.userId;
 
-    console.log('🔍 CREATE ISSUE STARTED - User ID:', userId);
-    console.log('📝 Text:', text);
-    console.log('📁 File:', file?.originalname);
+    console.log('🔍 Creating issue - User ID:', userId);
 
     if (!file || !file.originalname) {
       return res.status(400).json({ message: 'Invalid file data' });
     }
 
+    // Upload to Cloudinary
     const result = await cloudinary.uploader.upload(file.path, {
       folder: 'Issue',
     });
 
+    // Get user and profile
     const user = await User.findById(userId);
     if (!user) {
       return res.status(404).json({ message: 'User not found' });
@@ -4142,84 +4144,220 @@ export const createIssue = async (req, res) => {
       return res.status(404).json({ message: 'Profile not found' });
     }
 
+    // Create issue
     const issue = new Issue({
       text: text,
       file: result.secure_url,
-      userId: req.userId,
+      userId: userId,
       author: profile._id  
     });
 
     await issue.save();
-    console.log('✅ Issue saved with ID:', issue._id);
 
     const populatedIssue = await Issue.findById(issue._id)
       .populate('author', 'firstName lastName profilePicture')
       .exec();
 
-    // ✅ NEW: SEND NOTIFICATIONS TO ALL USERS (EXCEPT CREATOR)
-    console.log('🔔 Starting notification process...');
-    
+    // ✅ STEP 1: Send notifications to all users (except creator)
     try {
-      // Get all users except the one who created the issue
-      const allUsers = await User.find({ _id: { $ne: userId } }).select('_id');
-      
-      console.log(`🔔 Found ${allUsers.length} users to notify`);
+      const allUsers = await User.find({ _id: { $ne: userId } })
+        .select('_id firstName lastName email')
+        .limit(100); // Limit to prevent overload
 
-      if (allUsers.length === 0) {
-        console.log('⚠️ No users found to notify');
-      }
+      console.log(`🔔 Sending notifications to ${allUsers.length} users`);
 
-      // Create notifications for all users
       const notificationPromises = allUsers.map(async (targetUser) => {
-        console.log(`🔔 Creating notification for user: ${targetUser._id}`);
-        
         const notification = new Notification({
-          user: targetUser._id, // Other users
-          triggeredBy: userId,   // Issue creator
+          user: targetUser._id,
+          triggeredBy: userId,
           type: 'issue',
           issue: issue._id,
-          message: `${user.firstName} ${user.lastName} reported a new issue.`,
+          message: `${user.firstName} ${user.lastName} reported a new issue: "${text.substring(0, 50)}..."`,
         });
 
         await notification.save();
-        console.log(`✅ Notification created for ${targetUser._id}`);
 
-        // Pusher trigger for real-time notification
+        // Pusher trigger
         pusher.trigger('article-channel', 'new-issue', {
-          userId: targetUser._id.toString(), // ✅ toString() add karo
+          userId: targetUser._id.toString(),
           issueId: issue._id,
           message: `${user.firstName} reported a new issue.`,
           notification: notification,
           triggeredBy: userId
         });
 
-        console.log(`📢 Pusher event sent for ${targetUser._id}`);
-
         return notification;
       });
 
       await Promise.all(notificationPromises);
-      console.log('🎉 All issue notifications sent successfully');
+      console.log('✅ All notifications sent successfully');
 
     } catch (notifError) {
-      console.error('❌ Error sending issue notifications:', notifError);
-      // Don't fail the main request if notifications fail
+      console.error('❌ Error sending notifications:', notifError);
     }
 
+  // In your createIssue function - replace email section with this:
+
+// ✅ STEP 2: Send email notifications
+try {
+  console.log('📧 Starting email notification process...');
+  
+  // Get users for email (limit to 10 for testing)
+  const allUsersForEmail = await User.find({ _id: { $ne: userId } })
+    .select('firstName lastName email')
+    .limit(10); // Start with small number
+
+  console.log(`📧 Found ${allUsersForEmail.length} users for email notification`);
+
+  if (allUsersForEmail.length > 0) {
+    const emailResult = await sendIssueNotificationEmail(
+      {
+        firstName: user.firstName,
+        lastName: user.lastName
+      },
+      text,
+      allUsersForEmail
+    );
+
+    console.log('📧 Email notification result:', JSON.stringify(emailResult, null, 2));
+  } else {
+    console.log('ℹ️ No users found for email notification');
+  }
+
+} catch (emailError) {
+  console.error('❌ Error in email notification process:', emailError.message);
+}
+
     res.status(201).json({
+      success: true,
       issue: populatedIssue,
-      message: "Successfully created",
-      success: true
+      message: "Issue reported successfully and notifications sent",
     });
 
   } catch (error) {
     console.error('❌ Error creating issue:', error);
     res.status(500).json({ 
+      success: false,
       message: 'Error creating issue',
-      success: false
+      error: error.message
     });
   }
 };
+
+
+
+
+
+
+
+
+//current/
+// export const createIssue = async (req, res) => {
+//   try {
+//     const { text } = req.body;
+//     const file = req.file;
+//     const userId = req.userId;
+
+//     console.log('🔍 CREATE ISSUE STARTED - User ID:', userId);
+//     console.log('📝 Text:', text);
+//     console.log('📁 File:', file?.originalname);
+
+//     if (!file || !file.originalname) {
+//       return res.status(400).json({ message: 'Invalid file data' });
+//     }
+
+//     const result = await cloudinary.uploader.upload(file.path, {
+//       folder: 'Issue',
+//     });
+
+//     const user = await User.findById(userId);
+//     if (!user) {
+//       return res.status(404).json({ message: 'User not found' });
+//     }
+
+//     const profile = await Profile.findOne({ userId });
+//     if (!profile) {
+//       return res.status(404).json({ message: 'Profile not found' });
+//     }
+
+//     const issue = new Issue({
+//       text: text,
+//       file: result.secure_url,
+//       userId: req.userId,
+//       author: profile._id  
+//     });
+
+//     await issue.save();
+//     console.log('✅ Issue saved with ID:', issue._id);
+
+//     const populatedIssue = await Issue.findById(issue._id)
+//       .populate('author', 'firstName lastName profilePicture')
+//       .exec();
+
+//     // ✅ NEW: SEND NOTIFICATIONS TO ALL USERS (EXCEPT CREATOR)
+//     console.log('🔔 Starting notification process...');
+    
+//     try {
+//       // Get all users except the one who created the issue
+//       const allUsers = await User.find({ _id: { $ne: userId } }).select('_id');
+      
+//       console.log(`🔔 Found ${allUsers.length} users to notify`);
+
+//       if (allUsers.length === 0) {
+//         console.log('⚠️ No users found to notify');
+//       }
+
+//       // Create notifications for all users
+//       const notificationPromises = allUsers.map(async (targetUser) => {
+//         console.log(`🔔 Creating notification for user: ${targetUser._id}`);
+        
+//         const notification = new Notification({
+//           user: targetUser._id, // Other users
+//           triggeredBy: userId,   // Issue creator
+//           type: 'issue',
+//           issue: issue._id,
+//           message: `${user.firstName} ${user.lastName} reported a new issue.`,
+//         });
+
+//         await notification.save();
+//         console.log(`✅ Notification created for ${targetUser._id}`);
+
+//         // Pusher trigger for real-time notification
+//         pusher.trigger('article-channel', 'new-issue', {
+//           userId: targetUser._id.toString(), // ✅ toString() add karo
+//           issueId: issue._id,
+//           message: `${user.firstName} reported a new issue.`,
+//           notification: notification,
+//           triggeredBy: userId
+//         });
+
+//         console.log(`📢 Pusher event sent for ${targetUser._id}`);
+
+//         return notification;
+//       });
+
+//       await Promise.all(notificationPromises);
+//       console.log('🎉 All issue notifications sent successfully');
+
+//     } catch (notifError) {
+//       console.error('❌ Error sending issue notifications:', notifError);
+//       // Don't fail the main request if notifications fail
+//     }
+
+//     res.status(201).json({
+//       issue: populatedIssue,
+//       message: "Successfully created",
+//       success: true
+//     });
+
+//   } catch (error) {
+//     console.error('❌ Error creating issue:', error);
+//     res.status(500).json({ 
+//       message: 'Error creating issue',
+//       success: false
+//     });
+//   }
+// };
 // export const createIssue = async (req, res) => {
 
 //   const {text} = req.body;
