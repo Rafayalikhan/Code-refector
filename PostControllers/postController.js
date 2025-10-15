@@ -45,11 +45,16 @@ const pusher = new Pusher({
 
 
 // OpenAI Configuration
-const config = new Configuration({
+// const config = new Configuration({
+//   apiKey: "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"
+// });
+
+// const openai = new OpenAIApi(config);
+const configuration = new Configuration({
   apiKey: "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"
 });
 
-const openai = new OpenAIApi(config);
+const openai = new OpenAIApi(configuration);
 
 // Run Prompt Function
 export const runPrompt = async (messages) => {
@@ -3755,30 +3760,28 @@ export const getallArticle = async (req, res) => {
 // Generate 3D Image function
 const generate3DImage = async (textPrompt) => {
   try {
-    const response = await openai.images.generate({
-      model: "dall-e-3",
-      prompt: `Create a professional 3D rendered architectural visualization of: ${textPrompt}. 
-               High quality, detailed, realistic 3D rendering, AEC industry style, 
-               architectural design, professional visualization, building design`,
+    console.log('🔮 Generating 3D image for:', textPrompt);
+    
+    const response = await openai.createImage({
+      prompt: `Professional 3D architectural rendering: ${textPrompt}. High quality, detailed, realistic 3D model, architectural visualization, building design, AEC industry`,
       size: "1024x1024",
-      quality: "standard",
       n: 1,
     });
     
-    return response.data[0].url;
+    console.log('✅ AI Image generated successfully:', response.data.data[0].url);
+    return response.data.data[0].url;
   } catch (error) {
-    console.error('AI Image generation error:', error);
-    throw new Error('Failed to generate 3D image');
+    console.error('❌ AI Image generation error:', error.response?.data || error.message);
+    throw new Error('Failed to generate 3D image: ' + (error.response?.data?.error?.message || error.message));
   }
 };
 
 export const createArticle = async (req, res) => {
-  const { text, generate3D } = req.body;
+  const { text } = req.body;
   const file = req.file;
   const userId = req.userId;
 
   try {
-    // Check if we have text for post
     if (!text || !text.trim()) {
       return res.status(400).json({ 
         message: 'Text is required for post' 
@@ -3788,23 +3791,28 @@ export const createArticle = async (req, res) => {
     let imageUrl;
     let isAIGenerated = false;
 
-    // Agar generate3D true hai ya file nahi hai toh automatically AI image generate karo
-    if ((generate3D === 'true' || !file) && text) {
-      imageUrl = await generate3DImage(text);
-      isAIGenerated = true;
+    // Agar file nahi hai toh automatically AI image generate karo
+    if (!file) {
+      try {
+        imageUrl = await generate3DImage(text);
+        isAIGenerated = true;
+        console.log('🎉 AI Image used for post');
+      } catch (aiError) {
+        console.error('AI failed, using fallback');
+        // Fallback image
+        imageUrl = 'https://via.placeholder.com/1024x1024/1c84ee/ffffff?text=3D+Design';
+        isAIGenerated = false;
+      }
     } 
-    // Agar manual file upload hai toh cloudinary use karo
-    else if (file && file.originalname) {
+    // Agar manual file upload hai
+    else {
       const result = await cloudinary.uploader.upload(file.path, {
         folder: 'Article',
       });
       imageUrl = result.secure_url;
-    } else {
-      return res.status(400).json({ 
-        message: 'Invalid request data' 
-      });
     }
 
+    // Rest of your existing code...
     const user = await User.findById(userId);
     if (!user) {
       return res.status(404).json({ message: 'User not found' });
@@ -3838,20 +3846,11 @@ export const createArticle = async (req, res) => {
 
   } catch (error) {
     console.error('Error creating article:', error);
-    
-    if (error.message.includes('Failed to generate 3D image')) {
-      return res.status(500).json({ 
-        message: '3D image generation failed. Please try again.' 
-      });
-    }
-    
     res.status(500).json({ 
       message: 'Internal server error' 
     });
   }
 };
-
-
 
 
 
