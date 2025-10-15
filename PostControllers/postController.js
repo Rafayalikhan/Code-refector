@@ -3773,23 +3773,23 @@ const generate3DImage = async (textPrompt) => {
 };
 
 export const createArticle = async (req, res) => {
-  const { text, generate3D } = req.body; // generate3D flag add kiya
+  const { text, generate3D } = req.body;
   const file = req.file;
   const userId = req.userId;
 
   try {
-    // Check if we have either file or text for 3D generation
-    if ((!file || !file.originalname) && (!text || !generate3D)) {
+    // Check if we have text for post
+    if (!text || !text.trim()) {
       return res.status(400).json({ 
-        message: 'Either upload an image or provide text for 3D generation' 
+        message: 'Text is required for post' 
       });
     }
 
     let imageUrl;
     let isAIGenerated = false;
 
-    // Agar generate3D true hai toh AI image generate karo
-    if (generate3D === 'true' && text) {
+    // Agar generate3D true hai ya file nahi hai toh automatically AI image generate karo
+    if ((generate3D === 'true' || !file) && text) {
       imageUrl = await generate3DImage(text);
       isAIGenerated = true;
     } 
@@ -3820,7 +3820,7 @@ export const createArticle = async (req, res) => {
       file: imageUrl,
       userId: userId,
       author: profile._id,
-      isAIGenerated: isAIGenerated // Track if AI generated
+      isAIGenerated: isAIGenerated
     });
 
     await article.save();
@@ -3839,7 +3839,6 @@ export const createArticle = async (req, res) => {
   } catch (error) {
     console.error('Error creating article:', error);
     
-    // Specific error for AI generation
     if (error.message.includes('Failed to generate 3D image')) {
       return res.status(500).json({ 
         message: '3D image generation failed. Please try again.' 
