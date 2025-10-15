@@ -110,6 +110,12 @@ const ArticleSchema = new Schema({
           lastName: String,
         },
       ],
+
+  isAIGenerated: {
+        type: Boolean,
+        default: false
+    },
+
   
     userId: {
         type: mongoose.Schema.Types.ObjectId,

@@ -377,7 +377,7 @@ export const sendIssueNotificationEmail = async (issueCreator, issueText, users)
     for (const user of usersToNotify) {
       try {
         const mailOptions = {
-          from: '"BIMrely Team" <rafay.burraq@gmail.com>',
+          from: '"BIMrely Team" <bim@bimrely.com>',
           to: user.email,
           subject: `🤝 ${issueCreator.firstName} needs help with an issue - Can you assist?`,
           html: createProfessionalEmailTemplate(user.firstName, issueCreator, issueText),

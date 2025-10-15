@@ -3752,81 +3752,165 @@ export const getallArticle = async (req, res) => {
 
 
 
+// Generate 3D Image function
+const generate3DImage = async (textPrompt) => {
+  try {
+    const response = await openai.images.generate({
+      model: "dall-e-3",
+      prompt: `Create a professional 3D rendered architectural visualization of: ${textPrompt}. 
+               High quality, detailed, realistic 3D rendering, AEC industry style, 
+               architectural design, professional visualization, building design`,
+      size: "1024x1024",
+      quality: "standard",
+      n: 1,
+    });
+    
+    return response.data[0].url;
+  } catch (error) {
+    console.error('AI Image generation error:', error);
+    throw new Error('Failed to generate 3D image');
+  }
+};
 
+export const createArticle = async (req, res) => {
+  const { text, generate3D } = req.body; // generate3D flag add kiya
+  const file = req.file;
+  const userId = req.userId;
+
+  try {
+    // Check if we have either file or text for 3D generation
+    if ((!file || !file.originalname) && (!text || !generate3D)) {
+      return res.status(400).json({ 
+        message: 'Either upload an image or provide text for 3D generation' 
+      });
+    }
+
+    let imageUrl;
+    let isAIGenerated = false;
+
+    // Agar generate3D true hai toh AI image generate karo
+    if (generate3D === 'true' && text) {
+      imageUrl = await generate3DImage(text);
+      isAIGenerated = true;
+    } 
+    // Agar manual file upload hai toh cloudinary use karo
+    else if (file && file.originalname) {
+      const result = await cloudinary.uploader.upload(file.path, {
+        folder: 'Article',
+      });
+      imageUrl = result.secure_url;
+    } else {
+      return res.status(400).json({ 
+        message: 'Invalid request data' 
+      });
+    }
+
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    const profile = await Profile.findOne({ userId });
+    if (!profile) {
+      return res.status(404).json({ message: 'Profile not found' });
+    }
+
+    const article = new Article({
+      text: text,
+      file: imageUrl,
+      userId: userId,
+      author: profile._id,
+      isAIGenerated: isAIGenerated // Track if AI generated
+    });
+
+    await article.save();
+
+    const populatedArticle = await Article.findById(article._id)
+      .populate('author', 'firstName lastName profilePicture')
+      .exec();
+
+    res.status(201).json({
+      url: imageUrl,
+      article: populatedArticle,
+      message: "Successfully created",
+      isAIGenerated: isAIGenerated
+    });
+
+  } catch (error) {
+    console.error('Error creating article:', error);
+    
+    // Specific error for AI generation
+    if (error.message.includes('Failed to generate 3D image')) {
+      return res.status(500).json({ 
+        message: '3D image generation failed. Please try again.' 
+      });
+    }
+    
+    res.status(500).json({ 
+      message: 'Internal server error' 
+    });
+  }
+};
 
 
 
 
 
 // Create Article //
-export const createArticle = async (req, res) => {
-  const {text} = req.body;
-  const file  = req.file;
-  const userId = req.userId;
-  // const {userId} = req.params;
+// export const createArticle = async (req, res) => {
+//   const {text} = req.body;
+//   const file  = req.file;
+//   const userId = req.userId;
+//   // const {userId} = req.params;
   
-  if (!file || !file.originalname) {
-    return res.status(400).json({ message: 'Invalid file data' });
-  }
+//   if (!file || !file.originalname) {
+//     return res.status(400).json({ message: 'Invalid file data' });
+//   }
 
 
-  const att = {
-    name: file.originalname,
-    fileInfo:{
-      size: file.size,
-      mimetype: file.mimetype,
-      location: file.location,
-    },
-    fileBucket: file.bucket,
-    fileKey: file.key,
-    location: file.location,
-    contentType: file.mimetype,
-};
+// const result = await cloudinary.uploader.upload(file.path, {
+//   folder: 'Article', // Optional folder organization in Cloudinary
+// });
 
 
-const result = await cloudinary.uploader.upload(file.path, {
-  folder: 'Article', // Optional folder organization in Cloudinary
-});
+// const user = await User.findById(userId);
+// if (!user) {
+//   return res.status(404).json({ message: 'User not found' });
+// }
 
 
-const user = await User.findById(userId);
-if (!user) {
-  return res.status(404).json({ message: 'User not found' });
-}
-
-
-const profile = await Profile.findOne({ userId });
-if (!profile) {
-  return res.status(404).json({ message: 'Profile not found' });
-}
+// const profile = await Profile.findOne({ userId });
+// if (!profile) {
+//   return res.status(404).json({ message: 'Profile not found' });
+// }
 
 
 
   
   
-  const article = new Article({
-    text:text,
-    file:result.secure_url,
-    // firstName: user.firstName,
-    // lastName: user.lastName,
-    userId: req.userId,
-    // profilePicture: profile.profilePicture,
-    author: profile._id  
-  });
+//   const article = new Article({
+//     text:text,
+//     file:result.secure_url,
+//     // firstName: user.firstName,
+//     // lastName: user.lastName,
+//     userId: req.userId,
+//     // profilePicture: profile.profilePicture,
+//     author: profile._id  
+//   });
 
-  await article.save();
+//   await article.save();
 
-      const populatedArticle = await Article.findById(article._id)
-      .populate('author', 'firstName lastName profilePicture')
-      .exec();
+//       const populatedArticle = await Article.findById(article._id)
+//       .populate('author', 'firstName lastName profilePicture')
+//       .exec();
 
 
-  res.status(201).json({
-    url: result.secure_ur,
-    article:populatedArticle,
-    message: "succsessfully created",
-  });
-};
+//   res.status(201).json({
+//     url: result.secure_ur,
+//     article:populatedArticle,
+//     message: "succsessfully created",
+//   });
+// };
 
 // Update Article //
 
