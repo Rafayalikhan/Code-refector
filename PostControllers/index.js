@@ -101,9 +101,6 @@ const router = Router();
 
 
 
-
-
-
 const cloudinaryStorage = new CloudinaryStorage({
   cloudinary: cloudinary,
   params: {
@@ -120,66 +117,6 @@ const upload = multer({ storage: cloudinaryStorage });
 
 
 
-
-
-
-
-
-
-
-// const storage = multer.diskStorage({
-//   destination: function (req, file, cb) {
-//     cb(null, path.join("../../client/WIP-Frontend/src/images"));
-//   },
-//   filename: function (req, file, cb) {
-//     cb(null, file.originalname);
-//   },
-// });
-
-// const mlMiddlewareMultiples = multer({
-//   storage,
-//   limits: { fileSize: 100 * 1024 * 1024 }, // 100MB
-//   fileFilter: (req, file, cb) => {
-//     if (
-//       file.mimetype == "image/png" ||
-//       file.mimetype == "image/jpg" ||
-//       file.mimetype == "image/jpeg"
-//     ) {
-//       cb(null, true);
-//     } else {
-//       cb(null, false);
-//       const err = new Error("Only .png, .jpg and .jpeg format allowed!");
-//       err.name = "ExtensionError";
-//       return cb(err);
-//     }
-//   },
-// });
-
-// const mlMiddlewareVideoUpload = multer({
-//   storage,
-//   limits: { fileSize: 1000 * 1024 * 1024 }, // 1GB
-//   fileFilter: (req, file, cb) => {
-//     if (file.mimetype == "video/mp4") {
-//       cb(null, true);
-//     } else {
-//       cb(null, false);
-//       const err = new Error("Only mp4 format allowed!");
-//       err.name = "ExtensionError";
-//       return cb(err);
-//     }
-//   },
-// });
-
-// const mlMiddleware = multer({
-//   //storage: 100,//CourseFileStorage,
-//   dest: "uploads/",
-//   limits: { fieldSize: 25 * 1024 * 1024 },
-// });
-
-// Articles Routes //
-
-
-
 router.get("/search", auth,mentionUser);
 
 
@@ -187,10 +124,7 @@ router.get("/get-article",auth,getallArticle);
 router.post("/create-article",auth,upload.single("file"), createArticle);
 router.put("/update-article/:id",auth,upload.single("file"),updateArticle);
 router.delete("/delete-article/:id",auth, deleteArticle);
-// router.get("/get-article",auth,getallArticle);
-// router.post("/create-article",auth,createArticle);
-// router.put("/update-article/:id",auth,updateArticle);
-// router.delete("/delete-article/:id",auth, deleteArticle);
+
 
 // Jobs Routes //
 
@@ -479,43 +413,7 @@ router.get('/job/:id', async (req, res) => {
   }
 });
 
-// backend/routes/jobRoutes.js
-// router.get('/job/:id', async (req, res) => {
-//   try {
-//     const job = await JobApi.findById(req.params.id);
-    
-//     if (!job) {
-//       return res.status(404).json({ message: 'Job not found' });
-//     }
-    
-//     // Frontend URL redirect ke liye
-//     const frontendUrl = `https://bimrely-frontend-nextjs.vercel.app/feed/jobs#job-${job._id}`;
-//     res.redirect(frontendUrl);
-    
-//   } catch (error) {
-//     console.error('Error fetching job:', error);
-//     res.status(500).json({ message: 'Error fetching job', error });
-//   }
-// });
 
-// // backend/routes/jobRoutes.js
-// router.get('/job/:id', async (req, res) => {
-//   try {
-//     const job = await JobApi.findById(req.params.id);
-    
-//     if (!job) {
-//       return res.status(404).json({ message: 'Job not found' });
-//     }
-    
-//     // Frontend URL redirect ke liye
-//     const frontendUrl = `https://bimrely-frontend-nextjs.vercel.app/feed/jobs#job-${job._id}`;
-//     res.redirect(frontendUrl);
-    
-//   } catch (error) {
-//     console.error('Error fetching job:', error);
-//     res.status(500).json({ message: 'Error fetching job', error });
-//   }
-// });
 
 router.get('/jobs/clean-now', async (req, res) => {
   try {

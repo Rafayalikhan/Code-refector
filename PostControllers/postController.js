@@ -80,33 +80,7 @@ export const runPrompt = async (messages) => {
     return { success: false, error: 'Error from OpenAI API', details: apiError };
   }
 };
-// export const runPrompt = async (prompt) => {
-//   try {
-//     const response = await openai.createChatCompletion({
-//       model: 'gpt-3.5-turbo',
-//       messages: [
-//         { role: 'system', content: 'You are an assistant that provides answers in JSON format.' },
-//         { role: 'user', content: prompt }
-//       ],
-//       max_tokens: 2048,
-//       temperature: 1,
-//     });
 
-//     const parsableJSONresponse = response.data.choices[0].message.content.trim();
-
-//     // Try to parse the response, catch any JSON parsing errors
-//     try {
-//       const parsedResponse = JSON.parse(parsableJSONresponse);
-//       return { success: true, data: parsedResponse };
-//     } catch (jsonError) {
-//       return { success: false, error: 'Error parsing JSON response', details: jsonError, response: parsableJSONresponse };
-//     }
-//   } catch (apiError) {
-//     return { success: false, error: 'Error from OpenAI API', details: apiError };
-//   }
-// };
-
-// API Endpoint Handler
 
 // API Endpoint Handler
 export const handleRunPrompt = async (req, res) => {
@@ -123,23 +97,6 @@ export const handleRunPrompt = async (req, res) => {
     res.status(500).json({ success: false, error: result.error, details: result.details });
   }
 };
-// export const handleRunPrompt = async (req, res) => {
-//   const { prompt } = req.body;
-
-//   if (!prompt) {
-//     return res.status(400).json({ success: false, error: 'Prompt is required' });
-//   }
-
-//   const result = await runPrompt(prompt);
-//   if (result.success) {
-//     res.status(200).json(result.data);
-//   } else {
-//     res.status(500).json({ success: false, error: result.error, details: result.details });
-//   }
-// };
-
-
-
 
 
 
@@ -156,7 +113,7 @@ export const markNotificationAsRead = async (req, res) => {
     const { notificationId } = req.params;
     const userId = req.userId; // Authenticated user
 
-    console.log('🔔 Marking notification as read:', { notificationId, userId });
+    console.log(' Marking notification as read:', { notificationId, userId });
 
     // Find notification and verify it belongs to the user
     const notification = await Notification.findOne({
@@ -175,7 +132,7 @@ export const markNotificationAsRead = async (req, res) => {
     notification.isRead = true;
     await notification.save();
 
-    console.log('✅ Notification marked as read:', notificationId);
+    console.log(' Notification marked as read:', notificationId);
 
     res.status(200).json({
       success: true,
@@ -184,7 +141,7 @@ export const markNotificationAsRead = async (req, res) => {
     });
 
   } catch (error) {
-    console.error('❌ Error marking notification as read:', error);
+    console.error(' Error marking notification as read:', error);
     res.status(500).json({
       success: false,
       message: 'Error marking notification as read',
@@ -201,7 +158,7 @@ export const markAllNotificationsAsRead = async (req, res) => {
     const { userId } = req.params;
     const authenticatedUserId = req.userId;
 
-    console.log('🔔 Marking all notifications as read:', { 
+    console.log(' Marking all notifications as read:', { 
       targetUserId: userId, 
       authenticatedUserId 
     });
@@ -225,7 +182,7 @@ export const markAllNotificationsAsRead = async (req, res) => {
       }
     );
 
-    console.log('✅ All notifications marked as read:', {
+    console.log(' All notifications marked as read:', {
       userId,
       modifiedCount: result.modifiedCount
     });
@@ -237,7 +194,7 @@ export const markAllNotificationsAsRead = async (req, res) => {
     });
 
   } catch (error) {
-    console.error('❌ Error marking all notifications as read:', error);
+    console.error(' Error marking all notifications as read:', error);
     res.status(500).json({
       success: false,
       message: 'Error marking all notifications as read',
@@ -299,42 +256,7 @@ export const likeArticle = async (req, res) => {
         notification: notification // Complete notification bhejo
       });
     }
-//  if (article.userId.toString() !== userId) {
-//   // Create notification only if the article is not liked by its owner
-//   const notification = new Notification({
-//     user: article.userId,
-//     type: 'like',
-//     article: article._id,
-//     message: `${user.firstName} ${user.lastName} liked your article.`,
-//   });
 
-//   await notification.save();
-
-
-
-//   // Send a real-time notification using Pusher
-//   pusher.trigger('article-channel', 'like-article', {
-//   articleId,
-//   userId: article.userId.toString(), //
-
-//  notification: {
-//     _id: Date.now().toString(), // Temporary ID
-//     message: `${user.firstName} ${user.lastName} liked your article.`,
-//     type: 'like',
-//     isRead: false,
-//     createdAt: new Date(),
-//     user: {
-//       _id: user._id,
-//       firstName: user.firstName,
-//       lastName: user.lastName,
-//       profilePicture: user.profilePicture
-//     }
-//   }
-
-
-// });
-
-// }
 
     // Check if the user has already liked the article
     const existingLikeIndex = article.likedBy.findIndex(
@@ -677,73 +599,6 @@ export const commentJob = async (req, res) => {
   }
 };
 
-// Comment on an job
-// export const commentJob = async (req, res) => {
-//   try {
-//     const { jobId } = req.params;
-//     // const {userId} = req.params;
-//     console.log(jobId);
-  
-
-//     const { text} = req.body;
-//     const userId = req.userId; 
-
-
-//   const user = await User.findById(userId);
-//   if (!user) {
-//     return res.status(404).json({ message: 'User not found' });
-//   }
-
-
-//     // Create a new comment
-//     const comment = new Comment({ userId:req.userId, job: jobId, text });
-//     await comment.save();
-  
-//     const job = await Job.findByIdAndUpdate(jobId, {
-      
-//         $push: { comments:{
-//             _id: comment._id, 
-//             text: comment.text,
-//            userId:comment.userId,
-//            userId: user._id,
-//            firstName: user.firstName,
-//            lastName: user.lastName,
-//           //  file:comment.file
-//         } 
-                 
-//              },
-          
-//     });
-
-//  // Create a new notification
-//  if (job.userId.toString() !== userId) {
-//   // Create notification only if the job is not liked by its owner
-//   const notification = new Notification({
-//     user: job.userId,
-//     type: 'comment',
-//     job: job._id,
-//     message: `${user.firstName} ${user.lastName} comment on your job.`,
-//   });
-
-//   await notification.save();
-
-  
-//   pusher.trigger('job-channel', 'new-comment-job', {
-//     jobId,
-//     userId,
-  
-//   });
-//   // Emit socket event to the job owner
-//   // io.to(job.userId.toString()).emit('notification', notification,{ jobId, userId });
-// }
-
-// await job.save();
-//     res.status(200).json({ message: 'Comment added successfully.',job});
-//   } catch (error) {
-//     console.error('Error commenting on article:', error);
-//     res.status(500).json({ message: 'An error occurred while commenting on the article.' });
-//   }
-// };
 
 
 // // Delete a comment
@@ -802,67 +657,6 @@ export const updateCommentJob = async (req, res) => {
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-// controllers/notificationController.js
-// Backend - getNotifications function (Corrected)
-// Solution 2 - Simple and guaranteed to work
-// Backend - getNotifications function (Without schema change)
-
-// export const getNotifications = async (req, res) => {
-//   try {
-//     const { userId } = req.params;
-    
-//     const notifications = await Notification.find({ user: userId })
-//       .sort({ createdAt: -1 })
-//       .populate('user', 'firstName lastName')
-//       .populate('article', 'text');
-    
-//     // Alag se profiles fetch karo
-//     const userIDs = notifications.map(n => n.user?._id).filter(id => id);
-//     const profiles = await Profile.find({ userId: { $in: userIDs } });
-    
-//     // Merge profiles with notifications
-//     const enhancedNotifications = notifications.map(notification => {
-//       const profile = profiles.find(p => p.userId.toString() === notification.user?._id.toString());
-//       return {
-//         ...notification.toObject(),
-//         user: {
-//           ...notification.user?.toObject(),
-//           profilePicture: profile?.profilePicture || ''
-//         }
-//       };
-//     });
-    
-//     const unreadCount = await Notification.countDocuments({
-//       user: userId,
-//       isRead: false
-//     });
-
-//     res.status(200).json({
-//       success: true,
-//       notifications: enhancedNotifications,
-//       unreadCount
-//     });
-
-//   } catch(err) {
-//     console.error('Error fetching notifications:', err.message);
-//     res.status(500).json({
-//       success: false,
-//       message: 'Error fetching notifications'
-//     });
-//   }
-// };
 export const getNotifications = async (req, res) => {
   try {
     const { userId } = req.params;
@@ -928,34 +722,6 @@ export const getNotifications = async (req, res) => {
     });
   }
 };
-
-
-// export const getNotifications = async (req, res) => {
-//   try {
-//   const { userId } = req.params;
-//   const notification = await Notification.find({ user: userId }).sort({ createdAt: -1 });
-//   const messages = notification.map(notification => notification.message);
-//   console.log(messages)
-//   res.status(200).json({
-//     notification
-//   });
-
-// }catch(err){
-//   console.error('Error fetching notifications:', err.message);
-
-// }
-
-
-
-// };
-
-
-
-
-
-
-
-
 
 
 
@@ -1148,7 +914,7 @@ export const commentArticle = async (req, res) => {
     const { text } = req.body;
     const userId = req.userId; // Commenter (current user)
 
-    console.log('=== 🔍 COMMENT DEBUG START ===');
+    console.log('===  COMMENT DEBUG START ===');
     console.log('Commenter User ID:', userId);
     console.log('Article ID:', articleId);
 
@@ -1164,9 +930,9 @@ export const commentArticle = async (req, res) => {
       return res.status(404).json({ message: 'Article not found' });
     }
 
-    console.log('📰 Article Owner ID:', article.userId.toString());
-    console.log('👤 Commenter ID:', userId.toString());
-    console.log('🔍 Same User?', article.userId.toString() === userId.toString());
+    console.log(' Article Owner ID:', article.userId.toString());
+    console.log(' Commenter ID:', userId.toString());
+    console.log(' Same User?', article.userId.toString() === userId.toString());
 
     // Detect mentions
     const mentionPattern = /@\[(.*?)\]\((.*?)\)/g;
@@ -1200,75 +966,75 @@ export const commentArticle = async (req, res) => {
 
     let articleOwnerMentioned = false;
 
-    // ✅ CORRECTION: MENTION NOTIFICATIONS
+    //  CORRECTION: MENTION NOTIFICATIONS
     if (mentionedProfiles.length > 0) {
-      console.log('🔔 Creating MENTION notifications...');
+      console.log(' Creating MENTION notifications...');
       
       for (const mentionedProfile of mentionedProfiles) {
-        console.log('🎯 Mentioned User ID:', mentionedProfile.userId.toString());
+        console.log(' Mentioned User ID:', mentionedProfile.userId.toString());
         
         // Check if mentioned user is article owner
         if (mentionedProfile.userId.toString() === article.userId.toString()) {
           articleOwnerMentioned = true;
-          console.log('⚠️ Article owner was mentioned');
+          console.log(' Article owner was mentioned');
         }
 
-        // ✅ IMPORTANT: Notification user should be the RECEIVER (mentioned user)
+        //  IMPORTANT: Notification user should be the RECEIVER (mentioned user)
         const mentionNotification = new Notification({
-          user: mentionedProfile.userId, // ✅ RECEIVER: Mentioned user
-          triggeredBy: userId,           // ✅ SENDER: Commenter
+          user: mentionedProfile.userId, //  RECEIVER: Mentioned user
+          triggeredBy: userId,           //  SENDER: Commenter
           type: 'mention',
           article: article._id,
           message: `${profile.firstName} mentioned you in a comment.`,
         });
         
         await mentionNotification.save();
-        console.log('✅ Mention notification created for user:', mentionedProfile.userId.toString());
+        console.log(' Mention notification created for user:', mentionedProfile.userId.toString());
 
         // Pusher event
         pusher.trigger('article-channel', 'new-mention', {
-          mentionedUserId: mentionedProfile.userId.toString(), // ✅ RECEIVER
+          mentionedUserId: mentionedProfile.userId.toString(), //  RECEIVER
           articleId: articleId,
           message: `${profile.firstName} mentioned you in a comment.`,
           notification: mentionNotification,
-          triggeredBy: userId // ✅ SENDER
+          triggeredBy: userId //  SENDER
         });
       }
     }
 
-    // ✅ CORRECTION: COMMENT NOTIFICATION (for article owner)
+    //  CORRECTION: COMMENT NOTIFICATION (for article owner)
     // Only send if article owner is NOT the commenter and NOT mentioned
     if (!articleOwnerMentioned && article.userId.toString() !== userId.toString()) {
       console.log('🔔 Creating COMMENT notification for article owner');
       
       const articleOwnerNotification = new Notification({
-        user: article.userId, // ✅ RECEIVER: Article owner
-        triggeredBy: userId,  // ✅ SENDER: Commenter
+        user: article.userId, //  RECEIVER: Article owner
+        triggeredBy: userId,  //  SENDER: Commenter
         type: 'comment',
         article: article._id,
         message: `${profile.firstName} commented on your article.`,
       });
       
       await articleOwnerNotification.save();
-      console.log('✅ Comment notification created for article owner:', article.userId.toString());
+      console.log(' Comment notification created for article owner:', article.userId.toString());
 
-      // ✅ CORRECTION: Pusher event - userId should be the RECEIVER (article owner)
+      //  CORRECTION: Pusher event - userId should be the RECEIVER (article owner)
       pusher.trigger('article-channel', 'new-comment', {
-        userId: article.userId.toString(), // ✅ RECEIVER: Article owner
+        userId: article.userId.toString(), //  RECEIVER: Article owner
         articleId: articleId,
         message: `${profile.firstName} commented on your article.`,
         notification: articleOwnerNotification,
-        triggeredBy: userId // ✅ SENDER: Commenter
+        triggeredBy: userId //  SENDER: Commenter
       });
-      console.log('📢 Pusher comment event sent to user:', article.userId.toString());
+      console.log(' Pusher comment event sent to user:', article.userId.toString());
     } else {
-      console.log('ℹ️ Comment notification skipped. Reasons:', {
+      console.log('Comment notification skipped. Reasons:', {
         articleOwnerMentioned,
         isCommenter: article.userId.toString() === userId.toString()
       });
     }
 
-    console.log('=== ✅ COMMENT PROCESS COMPLETE ===');
+    console.log('===  COMMENT PROCESS COMPLETE ===');
 
     res.status(200).json({ 
       success: true, 
@@ -1277,7 +1043,7 @@ export const commentArticle = async (req, res) => {
     });
     
   } catch (error) {
-    console.error('❌ Error commenting on article:', error);
+    console.error(' Error commenting on article:', error);
     res.status(500).json({ 
       success: false, 
       message: 'An error occurred while commenting on the article.',
@@ -1286,375 +1052,7 @@ export const commentArticle = async (req, res) => {
   }
 };
 
-// export const commentArticle = async (req, res) => {
-//   try {
-//     const { articleId } = req.params;
-//     const { text } = req.body;
-//     const userId = req.userId; // Get the logged-in user's ID
 
-//     // Fetch the profile of the commenter
-//     const profile = await Profile.findOne({ userId });
-//     if (!profile) {
-//       return res.status(404).json({ message: 'Profile not found' });
-//     }
-
-//     // Detect mentions in the comment text (pattern `@[displayName](userId)`)
-//     const mentionPattern = /@\[(.*?)\]\((.*?)\)/g;
-//     const mentionedIds = [];
-//     let match;
-
-//     // Extract and log each mention ID from text
-//     while ((match = mentionPattern.exec(text)) !== null) {
-//       const mentionedUserId = match[2]; // Extract userId directly
-//       mentionedIds.push(mentionedUserId);
-//     }
-
-//     // Fetch profiles for all mentioned IDs to validate and store
-//     const mentionedProfiles = await Profile.find({ _id: { $in: mentionedIds } });
-    
-//     if (!mentionedProfiles.length) {
-//       console.log("No valid profiles found for mentions");
-//     }
-
-//     // Create and save the comment with the author and mention references
-//     const comment = new Comment({
-//       commentAuthor: profile._id,
-//       article: articleId,
-//       userId: userId,
-//       text: text,
-//       mentions: mentionedIds,  // Store the mentioned profiles directly
-//     });
-
-//     await comment.save();
-
-//     // Add the comment to the article's comments array
-//     const article = await Article.findByIdAndUpdate(
-//       articleId,
-//       { $push: { comments: comment } }, // Push the comment into the comments array
-//       { new: true } // Return the updated article
-//     )
-//       .populate({
-//         path: 'comments.commentAuthor',
-//         select: 'firstName lastName profilePicture',
-//       })
-//       .populate({
-//         path: 'comments.mentions',
-//         select: 'firstName lastName profilePicture',
-//       });
-
-//     // Send notifications to mentioned users
-//     for (const mentionedProfile of mentionedProfiles) {
-//       const mentionNotification = new Notification({
-//         user: mentionedProfile.userId,  // The mentioned user's ID from Profile
-//         type: 'mention',
-//         article: article._id,
-//         message: `${profile.firstName} mentioned you in a comment.`,
-//       });
-      
-//       await mentionNotification.save();
-
-//       // Use Pusher to notify the mentioned user
-//       pusher.trigger('article-channel', 'new-mention', {
-//         mentionedUserId: mentionedProfile.userId,
-//         articleId,
-//         message: `You were mentioned in a comment by ${profile.firstName}.`,
-//       });
-//     }
-
-//     // Notify the article owner (if they're not the commenter)
-//     if (article.userId.toString() !== userId) {
-//       const articleOwnerNotification = new Notification({
-//         user: article.userId,  // The article owner
-//         type: 'comment',
-//         article: article._id,
-//         message: `${profile.firstName} commented on your article.`,
-//       });
- 
-  
-
-
-//       await articleOwnerNotification.save();
-
-//       // Notify the article owner
-//       pusher.trigger('article-channel', 'new-comment', {
-//         articleId,
-//         userId,
-//         message: `User ${profile.firstName} commented on your article.`,
-//       });
-//     }
-
-    
-
-//     res.status(200).json({ message: 'Comment added successfully.', article });
-//   } catch (error) {
-//     console.error('Error commenting on article:', error);
-//     res.status(500).json({ message: 'An error occurred while commenting on the article.' });
-//   }
-// };
-
-// export const commentArticle = async (req, res) => {
-//   try {
-//     const { articleId } = req.params;
-//     const { text } = req.body;
-//     const userId = req.userId; // Get the logged-in user's ID
-
-//     // Fetch the profile of the commenter
-//     const profile = await Profile.findOne({ userId });
-//     if (!profile) {
-//       return res.status(404).json({ message: 'Profile not found' });
-//     }
-
-//     // Detect mentions in the comment text (e.g., @username)
-//     const mentionPattern = /@\[(.*?)\]\((.*?)\)/g;
-//     const mentionedNames = [];
-//     let match;
-
-//     // Extract potential mention usernames from the text
-//     while ((match = mentionPattern.exec(text)) !== null) {
-//       const username = match[1];
-//       mentionedNames.push(username); // Collect all mention names
-//     }
-
-//     // Fetch profiles of all mentioned users in a single query
-//     const mentionedProfiles = await Profile.find({ 
-//       firstName: { $in: mentionedNames }
-//     });
-
-//     // Get the IDs of mentioned profiles to save in the comment's `mentions` field
-//     const mentionedIds = mentionedProfiles.map(profile => profile._id);
-
-//     // Create and save the comment with the author and mention references
-//     const comment = new Comment({
-//       commentAuthor: profile._id,
-//       article: articleId,
-//       userId: userId,
-//       text: text,
-//       mentions: mentionedIds,  // Store the mentioned profiles
-//     });
-
-//     await comment.save();
-
-//     // Add the comment to the article's comments array
-//     const article = await Article.findByIdAndUpdate(
-//       articleId,
-//       { $push: { comments: comment } }, // Push the comment into the comments array
-//       { new: true } // Return the updated article
-//     )
-//     .populate({
-//       path: 'comments.commentAuthor',
-//       select: 'firstName lastName profilePicture',
-//     })
-//     .populate({
-//       path: 'comments.mentions',
-//       select: 'firstName lastName profilePicture',
-//     });
-
-//     // Send notifications to mentioned users
-//     for (const mentionedProfile of mentionedProfiles) {
-//       const mentionNotification = new Notification({
-//         user: mentionedProfile.userId,  // The mentioned user's ID from Profile
-//         type: 'mention',
-//         article: article._id,
-//         message: `${profile.firstName} mentioned you in a comment.`,
-//       });
-//       await mentionNotification.save();
-
-//       // Use Pusher to notify the mentioned user
-//       pusher.trigger('article-channel', 'new-mention', {
-//         mentionedUserId: mentionedProfile.userId,
-//         articleId,
-//         message: `You were mentioned in a comment by ${profile.firstName}.`,
-//       });
-//     }
-
-//     // Notify the article owner (if they're not the commenter)
-//     if (article.userId.toString() !== userId) {
-//       const articleOwnerNotification = new Notification({
-//         user: article.userId,  // The article owner
-//         type: 'comment',
-//         article: article._id,
-//         message: `${profile.firstName} commented on your article.`,
-//       });
-//       await articleOwnerNotification.save();
-
-//       // Notify the article owner
-//       pusher.trigger('article-channel', 'new-comment', {
-//         articleId,
-//         userId,
-//         message: `User ${profile.firstName} commented on your article.`,
-//       });
-//     }
-
-//     res.status(200).json({ message: 'Comment added successfully.', article });
-//   } catch (error) {
-//     console.error('Error commenting on article:', error);
-//     res.status(500).json({ message: 'An error occurred while commenting on the article.' });
-//   }
-// };
-
-
-
-// Comment on an article
-// export const commentArticle = async (req, res) => {
-//   try {
-//     const { articleId } = req.params;
-//     const { text } = req.body;
-//     const userId = req.userId;  // Get the logged-in user's ID
-
-//     // Find the user's profile based on userId
-//     const profile = await Profile.findOne({ userId });
-//     if (!profile) {
-//       return res.status(404).json({ message: 'Profile not found' });
-//     }
-
-//     // Create a new comment and set the userId to the Profile ID
-//     const comment = new Comment({
-//       commentAuthor: profile._id,  // Set userId to the Profile reference
-//       article: articleId,
-//       userId:userId,
-//       text,
-//     });
-
-//     await comment.save();
-
-//     // Add the comment to the article's comments array
-//     const article = await Article.findByIdAndUpdate(
-//       articleId,
-//       { $push: { comments: comment } },   // Push the comment into the comments array
-//       { new: true }                       // Return the updated article
-//     )
-//     .populate({
-//       path: 'comments.commentAuthor',  // Populate the comment author (Profile details)
-//       select: 'firstName lastName profilePicture',  // Only select necessary fields
-//     });
-
-//     // Create a notification if the comment is not by the article owner
-//     if (article.userId.toString() !== userId) {
-//       const notification = new Notification({
-//         user: article.userId,  // Article owner
-//         type: 'comment',
-//         article: article._id,
-//         message: `${profile.firstName} ${profile.lastName} commented on your article.`,
-//       });
-
-//       await notification.save();
-
-//       // Trigger Pusher notification
-//       pusher.trigger('article-channel', 'new-comment', {
-//         articleId,
-//         userId,
-//         message: `User ${profile.firstName} ${profile.lastName} commented on article ${articleId}.`,
-//       });
-//     }
-
-//     res.status(200).json({ message: 'Comment added successfully.', article });
-//   } catch (error) {
-//     console.error('Error commenting on article:', error);
-//     res.status(500).json({ message: 'An error occurred while commenting on the article.' });
-//   }
-// };
-
-
-
-
-
-// // Comment on an article
-// export const commentArticle = async (req, res) => {
-//   try {
-//     const { articleId } = req.params;
-//     // const {userId} = req.params;
-//     console.log(articleId);
-//     // console.log(userId); 
-
-//     const { text} = req.body;
-//     const userId = req.userId; 
-//     // const file  = req.file;
-  
-    
-//     // if (!file || !file.originalname) {
-//     //   return res.status(400).json({ message: 'Invalid file data' });
-//     // }
-  
-  
-//   //   const att = {
-//   //     name: file.originalname,
-//   //     fileInfo:{
-//   //       size: file.size,
-//   //       mimetype: file.mimetype,
-//   //       location: file.location,
-//   //     },
-//   //     fileBucket: file.bucket,
-//   //     fileKey: file.key,
-//   //     location: file.location,
-//   //     contentType: file.mimetype,
-//   // };
-
-//   // const commentfile = new Comment({
-//   // file:att,
-//   // text,
-//   //   userId: req.userId,
-//   // });
-   
-
-
-//   const user = await User.findById(userId);
-//   if (!user) {
-//     return res.status(404).json({ message: 'User not found' });
-//   }
-
-
-//     // Create a new comment
-//     const comment = new Comment({ userId:req.userId, article: articleId, text });
-//     await comment.save();
-  
-//     const article = await Article.findByIdAndUpdate(articleId, {
-      
-//         $push: { comments:{
-//             _id: comment._id, 
-//             text: comment.text,
-//            userId:comment.userId,
-//            userId: user._id,
-//            firstName: user.firstName,
-//            lastName: user.lastName,
-//           //  file:comment.file
-//         } 
-                 
-//              },
-          
-//     });
-
-//  // Create a new notification
-//  if (article.userId.toString() !== userId) {
-//   // Create notification only if the article is not liked by its owner
-//   const notification = new Notification({
-//     user: article.userId,
-//     type: 'comment',
-//     article: article._id,
-//     message: `${user.firstName} ${user.lastName} comment on your article.`,
-//   });
-
-//   await notification.save();
-  
-  
-//   pusher.trigger('article-channel', 'new-comment', {
-//     articleId,
-//     userId,
-//     commentText,
-//     message: `User ${userId} commented on article ${articleId}.`,
-//   });
-
-
-//   // Emit socket event to the article owner
-//   // io.to(article.userId.toString()).emit('notification', notification,{ articleId, userId });
-// }
-
-// await article.save();
-//     res.status(200).json({ message: 'Comment added successfully.',article});
-//   } catch (error) {
-//     console.error('Error commenting on article:', error);
-//     res.status(500).json({ message: 'An error occurred while commenting on the article.' });
-//   }
-// };
 
 
 // Delete a comment
@@ -1756,51 +1154,7 @@ export const replyComment = async (req, res) => {
     res.status(500).json({ message: 'Internal server error' });
   }
 };
-// export const replyComment = async (req, res) => {
-//   try {
-//     const { articleId, commentId } = req.params;
-//     const { text } = req.body;
-//   const userId = req.userId
-//     // Find the article by ID
-//     const article = await Article.findById(articleId);
-//     if (!article) {
-//       return res.status(404).json({ message: 'Article not found' });
-//     }
 
-//     // Find the comment within the article
-//     const comment = article.comments.id(commentId);
-//     if (!comment) {
-//       return res.status(404).json({ message: 'Comment not found' });
-//     }
-
-
-//     const user = await User.findById(userId);
-//     if (!user) {
-//       return res.status(404).json({ message: 'User not found' });
-//     }
-
-    
-//     // Create a new reply
-//     const newReply = {
-//       userId: req.userId, // Assuming you have user ID in the request
-//       text,
-//       userId: user._id,
-//       firstName: user.firstName,
-//       lastName: user.lastName,
-//     };
-
-//     // Push the new reply to the replies array of the comment
-//     comment.replies.push(newReply);
-
-//     // Save the updated article
-//     await article.save();
-
-//     res.status(201).json({ message: 'Reply added successfully', reply: newReply });
-//   } catch (error) {
-//     console.error('Error adding reply:', error);
-//     res.status(500).json({ message: 'Internal server error' });
-//   }
-// };
 
 
 
@@ -1858,152 +1212,8 @@ export const nestedReply = async (req, res) => {
         console.error('Error adding nested reply:', error);
         res.status(500).json({ message: 'Internal server error' });
     }
-  // try {
-  //   const { articleId, commentId, replyId } = req.params;
-  //   const { text } = req.body;
-  //   const userId = req.userId;
 
-  //   // Find the article by ID
-  //   const article = await Article.findById(articleId);
-    
-  //   if (!article) return res.status(404).json({ message: 'Article not found' });
-
-  //   const user = await User.findById(userId);
-  //   if (!user) {
-  //     return res.status(404).json({ message: 'User not found' });
-  //   }
-  //   // Find the comment within the article
-  //   const comment = article.comments.id(commentId);
-  //   if (!comment) return res.status(404).json({ message: 'Comment not found' });
-
-  //   // Find the parent reply
-  //   const parentReply = comment.replies.id(replyId);
-  //   if (!parentReply) return res.status(404).json({ message: 'Parent reply not found' });
-
-  //   // Create a new reply
-  //   const newReply = new ReplyModel({
-  //     userId: user._id,
-  //     text,
-  //     firstName: user.firstName,
-  //     lastName: user.lastName,
-  //     replies: [], 
-  //   });
-
-
-  //   // Push the new reply to the replies array of the parent reply
-  //   parentReply.replies.push(newReply);
-
-  //   // Save the updated article
-  //   await article.save();
-
-  //   res.status(201).json({ message: 'Nested reply added successfully', reply: newReply });
-  // } catch (error) {
-  //   console.error('Error adding nested reply:', error);
-  //   res.status(500).json({ message: 'Internal server error' });
-  // }
 };
-
-// export const nestedReply = async(req,res)=>{
-
-// //   const { articleId, commentId, replyId } = req.params;
-// //   const { text } = req.body;
-// //   const userId = req.userId; // Assuming user id is available in req.user
-// // console.log(replyId)
-// //   try {
-
-// //     const article = await Article.findById(articleId).populate({
-// //       path: 'comments.replies',
-// //       model: ReplyModel
-// //   });
-// //   if (!article) return res.status(404).json({ message: 'Article not found' });
-
-// //       const comment = article.comments.id(commentId);
-// //       if (!comment) return res.status(404).json({ message: 'Comment not found' });
-
-// //       const user = await User.findById(userId);
-// //       if (!user) return res.status(404).json({ message: 'User not found' });
-
-// //       let newReply;
-      
-// //       if (replyId) {
-// //           const parentReply = await ReplyModel.findById(replyId);
-// //           if (!parentReply) return res.status(404).json({ message: 'Parent reply not found' });
-
-// //           newReply = new ReplyModel({
-// //               userId: user._id,
-// //               firstName: user.firstName,
-// //               lastName: user.lastName,
-// //               text,
-// //           });
-// //           parentReply.replies.push(newReply._id);
-// //           await newReply.save();
-
-// //           await parentReply.save();
-// //       } else {
-// //           newReply = new ReplyModel({
-// //               userId: user._id,
-// //               firstName: user.firstName,
-// //               lastName: user.lastName,
-// //               text,
-// //           });
-// //           comment.replies.push(newReply);
-// //       }
-
-// //       await newReply.save();
-// //       await article.save();
-      
-// //       res.status(200).json(article);
-// //   } catch (err) {
-// //       res.status(400).json({ message: err.message });
-// //   }
-
-
-// }
-
-
-
-
-
-
-
-
-
-// export const replyComment = async(req,res)=>{
-
-//   try {
-//     const { commentId } = req.params;
-//     const { text } = req.body;
-    
-//     // Find the comment by ID
-//     const comment = await Comment.findById(commentId);
-//     if (!comment) {
-//       return res.status(404).json({ message: 'Comment not found' });
-//     }
-
-//     // Create a new reply
-//     const newReply = new Reply({
-//       text,
-//       comment: commentId,
-//       // Add other fields if needed (e.g., user ID, timestamp, etc.)
-//     });
-
-//     // Save the reply to the database
-//     await newReply.save();
-
-//     // Append the reply to the comment's replies array
-//     comment.replies.push(newReply._id);
-//     await comment.save();
-
-//     res.status(201).json({ message: 'Reply added successfully', reply: newReply });
-//   } catch (error) {
-//     console.error('Error adding reply:', error);
-//     res.status(500).json({ message: 'Internal server error' });
-//   }
-
-
-
-// }
-
 
 
 
@@ -2138,49 +1348,6 @@ export const uploadProfilePic = async (req, res) => {
 
 
 
-// export const uploadProfilePic = async (req, res) => {
-
-//   try {
-//     const profileId = req.params.id;
-
-//     // Ensure a file was uploaded
-//     if (!req.file) {
-//       return res.status(400).json({ message: "No file uploaded" });
-//     }
-
-//     // Get the uploaded file's path
-//     const profilePictureUrl = `${req.file.filename}`;
-
-//     // Update the user's profile with the new profile picture URL
-//     const updatedProfile = await Profile.findByIdAndUpdate(
-//       profileId,
-//       { profilePicture: profilePictureUrl },
-//       { new: true }
-//     );
-
-//     if (!updatedProfile) {
-//       return res.status(404).json({ message: "Profile not found" });
-//     }
-
-//     res.status(200).json({
-//       message: "Profile picture uploaded successfully",
-//       profile: updatedProfile,
-//     });
-//   } catch (error) {
-//     console.error("Error uploading profile picture:", error);
-//     res.status(500).json({ message: "Internal Server Error" });
-//   }
-// };
-
-
-
-
-
-
-
-
-
-
 export const fetchSharedJobs = async (req, res) => {
   try {
     const { userId } = req.params;
@@ -2285,61 +1452,6 @@ export const shareJob = async (req, res) => {
 };
 
 
-// export const shareJob = async (req, res) => {
-//   try {
-//     const { jobId } = req.params;
-//     const userId = req.userId; // Assuming you get the userId from the authenticated user
-// console.log('dsdsds')
-//     // Check if the article exists
-//     const job = await Job.findById(jobId);
-//     if (!job) {
-//       return res.status(404).json({ message: 'Job not found' });
-//     }
-
-//     const user = await User.findById(userId);
-//     if (!user) {
-//       return res.status(404).json({ message: 'User not found' });
-//     }
-//     // Create a new share record (assuming you have a Share schema)
-//     const share = new Share({ user: userId, job: jobId });
-//     await share.save();
-
-//     if (job.userId.toString() !== userId) {
-//       // Create notification only if the job is not liked by its owner
-//       const notification = new Notification({
-//         user: job.userId,
-//         type: 'share',
-//         job: job._id,
-//         message: `${user.firstName} ${user.lastName} shared your job.`,
-//       });
-    
-//       await notification.save();
-    
-//       // Emit socket event to the article owner
-//       io.to(job.userId.toString()).emit('notification', notification,{ jobId, userId });
-//     }
-
-//     // Update the job's share count
-//     const updatedShared = await Job.findByIdAndUpdate(jobId, { $inc: { shares: 1 } }, { new: true });
-
-//     // Check if the user's profile exists
-//     const profile = await Profile.findOne({ userId: userId }); // Use userId field correctly
-//     if (!profile) {
-//       return res.status(404).json({ message: 'User profile not found' });
-//     }
-
-//     // Update the user's profile to include the shared job
-//     profile.sharedJobs.addToSet(jobId); // Add jobId to sharedJobs array
-//     const updatedProfile = await profile.save();
-
-//     res.status(200).json({ message: 'Job shared successfully.', sharedJob: updatedShared, updatedProfile });
-//   } catch (error) {
-//     console.error('Error sharing jobs:', error);
-//     res.status(500).json({ message: 'An error occurred while sharing the job.' });
-//   }
-// };
-
-
 
 
 
@@ -2400,55 +1512,6 @@ export const fetchSharedArticles = async (req, res) => {
     res.status(500).json({ message: 'An error occurred while fetching shared articles.' });
   }
 };
-
-
-// export const fetchSharedArticles = async (req, res) => {
-//   try {
-//     const { userId } = req.params;
-
-//     // Fetch the user's profile to get shared articles
-//     const profile = await Profile.findOne({ userId }).populate('sharedArticles');
-//     if (!profile) {
-//       return res.status(404).json({ message: 'Profile not found' });
-//     }
-
-//     // Fetch the articles details
-//     const sharedArticles = await Article.find({ _id: { $in: profile.sharedArticles } });
-
-//     res.status(200).json({ sharedArticles });
-//   } catch (error) {
-//     console.error('Error fetching shared articles:', error);
-//     res.status(500).json({ message: 'An error occurred while fetching shared articles.' });
-//   }
-// };
-
-
-
-
-
-
-
-// export const shareArticle = async (req, res) => {
-//   try {
-//     const { articleId , userId} = req.params;
-
-//      // Create a new like
-//      const share = new Share({ user: userId, article: articleId });
-//      await share.save();
-    
-    
-    
-//     // Update the article's share count
-//     await Article.findByIdAndUpdate(articleId, { $inc: { shares: 1 } });
-
-
-
-//     res.status(200).json({ message: 'Article shared successfully.' });
-//   } catch (error) {
-//     console.error('Error sharing article:', error);
-//     res.status(500).json({ message: 'An error occurred while sharing the article.' });
-//   }
-// };
 
 
 
@@ -2755,75 +1818,7 @@ export const commentIssue = async (req, res) => {
     res.status(500).json({ message: 'An error occurred while commenting on the article.' });
   }
 };
-// export const commentIssue = async (req, res) => {
-//   try {
-//     const { issueId } = req.params;
 
-
-//     const { text} = req.body;
-//     const userId = req.userId; 
-
-  
-    
-
-
-
-//   const user = await User.findById(userId);
-//   if (!user) {
-//     return res.status(404).json({ message: 'User not found' });
-//   }
-
-
-//     // Create a new comment
-//     const comment = new Comment({ userId:req.userId, issue: issueId, text });
-//     await comment.save();
-  
-//     const issue = await Issue.findByIdAndUpdate(issueId, {
-      
-//         $push: { comments:{
-//             _id: comment._id, 
-//             text: comment.text,
-//            userId:comment.userId,
-//            userId: user._id,
-//            firstName: user.firstName,
-//            lastName: user.lastName,
-//           //  file:comment.file
-//         } 
-                 
-//              },
-          
-//     });
-
-//  // Create a new notification
-//  if (issue.userId.toString() !== userId) {
-//   // Create notification only if the article is not liked by its owner
-//   const notification = new Notification({
-//     user: issue.userId,
-//     type: 'comment',
-//     issue: issue._id,
-//     message: `${user.firstName} ${user.lastName} comment on your issue.`,
-//   });
-
-//   await notification.save();
-
-//   // Emit socket event to the article owner
-    
-//   pusher.trigger('issue-channel', 'new-comment', {
-//     issueId,
-//     userId,
-//     commentText,
-//     message: `User ${userId} commented on article ${issueId}.`,
-//   });
-//   // io.to(issue.userId.toString()).emit('notification', notification,{ issueId, userId });
-// }
-
-// await issue.save();
-//     res.status(200).json({ message: 'Comment added successfully.',issue});
-//   } catch (error) {
-//     console.error('Error commenting on article:', error);
-//     res.status(500).json({ message: 'An error occurred while commenting on the article.' });
-//   }
-// };
 
 
 
@@ -3158,121 +2153,7 @@ export const commentLearn = async (req, res) => {
   }
 };
 
-// export const commentLearn = async (req, res) => {
-//   try {
-//     const { learnId } = req.params;
-//     const { text } = req.body;
-//     const userId = req.userId;  // Get the logged-in user's ID from auth middleware
 
-//     // Find the user's profile based on userId
-//     const profile = await Profile.findOne({ userId });
-//     if (!profile) {
-//       return res.status(404).json({ message: 'Profile not found' });
-//     }
-
-//     // Create a new comment with the correct userId (profileId)
-//     const comment = new Comment({
-//       userId: profile._id,  // Set userId to the Profile reference
-//       text: text,  // Add the comment text
-//     });
-//     await comment.save();
-
-//     // Add the comment to the learn document
-//     const learn = await Learn.findByIdAndUpdate(
-//       learnId,
-//       { $push: { comments: comment } },   // Add the new comment to comments array
-//       { new: true }                       // Return the updated Learn document
-//     ).populate({
-//       path: 'comments.userId',  // Populate comment authors' profiles
-//       select: 'firstName lastName profilePicture',  // Only return the necessary fields
-//     });
-
-//     res.status(200).json({
-//       message: 'Comment added successfully.',
-//       learn,
-//     });
-//   } catch (error) {
-//     console.error('Error commenting on learn:', error);
-//     res.status(500).json({ message: 'An error occurred while commenting on the learn.' });
-//   }
-// };
-
-
-
-
-
-// Comment on an  Learn
-// export const commentLearn = async (req, res) => {
-
-//   try {
-//     const { learnId } = req.params;
-
-
-//     const { text} = req.body;
-//     const userId = req.userId; 
-
-  
-    
-
-
-
-//   const user = await User.findById(userId);
-//   if (!user) {
-//     return res.status(404).json({ message: 'User not found' });
-//   }
-
-
-//     // Create a new comment
-//     const comment = new Comment({ userId:req.userId, learn: learnId, text });
-//     await comment.save();
-  
-//     const learn = await Learn.findByIdAndUpdate(learnId, {
-      
-//         $push: { comments:{
-//             _id: comment._id, 
-//             text: comment.text,
-//            userId:comment.userId,
-//            userId: user._id,
-//            firstName: user.firstName,
-//            lastName: user.lastName,
-//           //  file:comment.file
-//         } 
-                 
-//              },
-          
-//     });
-
-//  // Create a new notification
-//  if (learn.userId && learn.userId.toString() !== userId) {
-//   // Create notification only if the article is not liked by its owner
-//   const notification = new Notification({
-//     user: learn.userId,
-//     type: 'comment',
-//     learn: learn._id,
-//     message: `${user.firstName} ${user.lastName} comment on your learn.`,
-//   });
-
-//   await notification.save();
-//   pusher.trigger('learn-channel', 'new-comment', {
-//     learnId,
-//     userId,
-//     commentText,
-//     message: `User ${userId} commented on article ${learnId}.`,
-//   });
-//   // Emit socket event to the article owner
-//   // io.to(learn.userId.toString()).emit('notification', notification,{ learnId, userId });
-// }
-
-// await learn.save();
-//     res.status(200).json({ message: 'Comment added successfully.',learn});
-//   } catch (error) {
-//     console.error('Error commenting on article:', error);
-//     res.status(500).json({ message: 'An error occurred while commenting on the learn.' });
-//   }
-
-
- 
-// };
 
 export const shareLearn = async (req, res) => {
   try {
@@ -3337,185 +2218,6 @@ export const shareLearn = async (req, res) => {
 };
 
 
-// export const shareLearn = async (req, res) => {
-//   try {
-//     const { learnId } = req.params;
-//     const userId = req.userId; // Assuming you get the userId from the authenticated user
-
-//     // Check if the learn exists
-//     const learn = await Learn.findById(learnId).populate('author', 'firstName lastName profilePicture');
-//     if (!learn) {
-//       return res.status(404).json({ message: 'Learn not found' });
-//     }
-
-//     const user = await User.findById(userId);
-//     if (!user) {
-//       return res.status(404).json({ message: 'User not found' });
-//     }
-
-//     // Create a new share record (assuming you have a Share schema)
-//     const share = new Share({ user: userId, learn: learnId });
-//     await share.save();
-
-//     if (learn.userId && learn.userId.toString() !== userId) {
-//       // Create notification only if the learn is not shared by its owner
-//       const notification = new Notification({
-//         user: learn.userId,
-//         type: 'share',
-//         learn: learn._id,
-//         message: `${user.firstName} ${user.lastName} shared your learn.`,
-//       });
-
-//       await notification.save();
-
-//       pusher.trigger('learn-channel', 'share-learn', {
-//         learnId,
-//         userId,
-//         message: `User ${userId} shared learn ${learn.text}.`,
-//       });
-//     }
-
-//     // Return the shared learn with the populated author's details
-//     const sharedLearn = await Learn.findById(learnId).populate('author', 'firstName lastName profilePicture');
-
-//     res.status(200).json({
-//       message: 'Learn shared successfully.',
-//       sharedLearn,
-//     });
-//   } catch (error) {
-//     console.error('Error sharing learn:', error);
-//     res.status(500).json({ message: 'An error occurred while sharing the learn.' });
-//   }
-// };
-
-
-
-// export const shareLearn = async (req, res) => {
-//   try {
-//     const { learnId } = req.params;
-//     const userId = req.userId; // Assuming you get the userId from the authenticated user
-
-//     // Check if the learn exists
-//     const learn = await Learn.findById(learnId);
-//     if (!learn) {
-//       return res.status(404).json({ message: 'Learn not found' });
-//     }
-
-//     const user = await User.findById(userId);
-//     if (!user) {
-//       return res.status(404).json({ message: 'User not found' });
-//     }
-
-//     // Create a new share record (assuming you have a Share schema)
-//     const share = new Share({ user: userId, learn: learnId });
-//     await share.save();
-
-//     // Ensure that learn.userId is defined before calling .toString()
-//     if (learn.userId && learn.userId.toString() !== userId) {
-//       // Create notification only if the learn is not shared by its owner
-//       const notification = new Notification({
-//         user: learn.userId,
-//         type: 'share',
-//         learn: learn._id,
-//         message: `${user.firstName} ${user.lastName} shared your learn.`,
-//       });
-    
-//       await notification.save();
-
-//       pusher.trigger('learn-channel', 'share-learn', {
-//         learnId,
-//         userId,
-//         message: `User ${userId} shared learn ${learn}.`,
-//       });
-//     }
-
-//     // Update the learn's share count
-//     const updatedLearn = await Learn.findByIdAndUpdate(learnId, { $inc: { shares: 1 } }, { new: true });
-
-//     // Check if the user's profile exists
-//     const profile = await Profile.findOne({ userId: userId });
-//     if (!profile) {
-//       return res.status(404).json({ message: 'User profile not found' });
-//     }
-
-//     // Update the user's profile to include the shared learn
-//     profile.sharedLearns.addToSet(learnId); // Add learnId to sharedLearns array
-//     const updatedProfile = await profile.save();
-
-//     res.status(200).json({ message: 'Learn shared successfully.', sharedLearn: updatedLearn, updatedProfile });
-//   } catch (error) {
-//     console.error('Error sharing learn:', error);
-//     res.status(500).json({ message: 'An error occurred while sharing the learn.' });
-//   }
-// };
-
-// Share an Learn
-
-// export const shareLearn = async (req, res) => {
-//   try {
-//     const { learnId } = req.params;
-//     const userId = req.userId; // Assuming you get the userId from the authenticated user
-
-//     // Check if the article exists
-//     const learn = await Learn.findById(learnId);
-//     if (!learn) {
-//       return res.status(404).json({ message: 'learn not found' });
-//     }
-
-//     const user = await User.findById(userId);
-//     if (!user) {
-//       return res.status(404).json({ message: 'User not found' });
-//     }
-//     // Create a new share record (assuming you have a Share schema)
-//     const share = new Share({ user: userId, learn: learnId });
-//     await share.save();
-
-//     if (learn.userId.toString() !== userId) {
-//       // Create notification only if the article is not liked by its owner
-//       const notification = new Notification({
-//         user: learn.userId,
-//         type: 'share',
-//         learn: learn._id,
-//         message: `${user.firstName} ${user.lastName} shared your learn.`,
-//       });
-    
-//       await notification.save();
-
-
-//       pusher.trigger('learn-channel', 'share-learn', {
-//         learnId,
-//         userId,
-//         message: `User ${userId} shared learn ${learn}.`,
-//       });
-    
-    
-
-    
-//       // Emit socket event to the article owner
-//       // io.to(learn.userId.toString()).emit('notification', notification,{ learnId, userId });
-//     }
-
-//     // Update the article's share count
-//     const updatedLearn = await Learn.findByIdAndUpdate(learnId, { $inc: { shares: 1 } }, { new: true });
-
-//     // Check if the user's profile exists
-//     const profile = await Profile.findOne({ userId: userId }); // Use userId field correctly
-//     if (!profile) {
-//       return res.status(404).json({ message: 'User profile not found' });
-//     }
-
-//     // Update the user's profile to include the shared article
-//     profile.sharedLearns.addToSet(learnId); // Add articleId to sharedArticles array
-//     const updatedProfile = await profile.save();
-
-//     res.status(200).json({ message: 'learn shared successfully.', sharedLearn: updatedLearn, updatedProfile });
-//   } catch (error) {
-//     console.error('Error sharing article:', error);
-//     res.status(500).json({ message: 'An error occurred while sharing the learn.' });
-//   }
-// };
-
-
 
 
 
@@ -3539,12 +2241,6 @@ export const deleteSharedLearn = async (req, res) => {
     res.status(500).json({ message: 'An error occurred while deleting the shared article.' });
   }
 };
-
-
-
-
-
-
 
 
 
@@ -3643,81 +2339,7 @@ export const likeJob = async (req, res) => {
 
 
 
-// Comment on an  Job
-// export const commentJob = async (req, res) => {
-//   try {
-//     const { jobId } = req.params;
-//     const { userId } = req.params;
-//     const { text} = req.body;
 
-//     // Create a new comment
-//     const comment = new Comment({ userId: userId, job:jobId, text });
-//     await comment.save();
-    
-//     const job = await Job.findByIdAndUpdate(jobId, {
-      
-//       $push: { comments:{
-//           _id: comment._id, 
-//           text: comment.text,
-//          userId:comment.userId
-//       } 
-               
-//            },
-        
-//   });
- 
-//     res.status(200).json({ message: 'Comment added successfully.' });
-//   } catch (error) {
-//     console.error('Error commenting on jobId:', error);
-//     res.status(500).json({ message: 'An error occurred while commenting on the issue.' });
-//   }
-// };
-
-
-
-
-// Share an Job
-// export const shareJob = async (req, res) => {
-//   try {
-//     const { jobId , userId } = req.params;
-
-
-//       const share = new Share({user:userId,job:jobId});
-//       await share.save();
-
-//     // Update the article's share count
-//     await Job.findByIdAndUpdate(jobId, { $inc: { shares: 1 } });
-
-//     res.status(200).json({ message: 'Job shared successfully.' });
-//   } catch (error) {
-//     console.error('Error sharing Issue:', error);
-//     res.status(500).json({ message: 'An error occurred while sharing the Issue.' });
-//   }
-// };
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-// Get All Articles//
-// export const getallArticle = async (req, res) => {
-//   const article = await Article.find();
-
-//   res.status(200).json({
-//     article,
-//   });
-// };
 
 export const getallArticle = async (req, res) => {
   try {
@@ -3760,7 +2382,7 @@ export const getallArticle = async (req, res) => {
 // Generate 3D Image function
 // const generate3DImage = async (textPrompt) => {
 //   try {
-//     console.log('🔮 Generating 3D image for:', textPrompt);
+//     console.log(' Generating 3D image for:', textPrompt);
     
 //     const response = await openai.createImage({
 //       prompt: `Professional 3D architectural rendering: ${textPrompt}. High quality, detailed, realistic 3D model, architectural visualization, building design, AEC industry`,
@@ -3768,10 +2390,10 @@ export const getallArticle = async (req, res) => {
 //       n: 1,
 //     });
     
-//     console.log('✅ AI Image generated successfully:', response.data.data[0].url);
+//     console.log(' AI Image generated successfully:', response.data.data[0].url);
 //     return response.data.data[0].url;
 //   } catch (error) {
-//     console.error('❌ AI Image generation error:', error.response?.data || error.message);
+//     console.error(' AI Image generation error:', error.response?.data || error.message);
 //     throw new Error('Failed to generate 3D image: ' + (error.response?.data?.error?.message || error.message));
 //   }
 // };
@@ -3796,7 +2418,7 @@ export const getallArticle = async (req, res) => {
 //       try {
 //         imageUrl = await generate3DImage(text);
 //         isAIGenerated = true;
-//         console.log('🎉 AI Image used for post');
+//         console.log(' AI Image used for post');
 //       } catch (aiError) {
 //         console.error('AI failed, using fallback');
 //         // Fallback image
@@ -3889,10 +2511,7 @@ if (!profile) {
   const article = new Article({
     text:text,
     file:result.secure_url,
-    // firstName: user.firstName,
-    // lastName: user.lastName,
     userId: req.userId,
-    // profilePicture: profile.profilePicture,
     author: profile._id  
   });
 
@@ -3916,19 +2535,7 @@ export const updateArticle = async (req, res) => {
 
   const { id } = req.params;
   const { text } = req.body;
-// const file = req.file;
-//   const att = {
-//     name: file.originalname,
-//     fileInfo:{
-//       size: file.size,
-//       mimetype: file.mimetype,
-//       location: file.location,
-//     },
-//     fileBucket: file.bucket,
-//     fileKey: file.key,
-//     location: file.location,
-//     contentType: file.mimetype,
-// };
+
   try {
     const article = await Article.findByIdAndUpdate(id, {text}, { new: true });
 
@@ -3944,25 +2551,6 @@ export const updateArticle = async (req, res) => {
     console.error(error);
     res.status(500).json({ message: "Internal server error" });
   }
-
-
-
-  //   const {id} = req.params;
-//   const { name } = req.body;
-
-//   // const article = {
-//   //   name,
-
-//   // };
-
-//  const article = await Article.findByIdAndUpdate(id, {name}, { new: true });
-
-//  await article.save();
-
-//   res.status(200).json({
-//     article,
-//     message: "succsessfully updated",
-//   });
 
 
 
@@ -3984,14 +2572,6 @@ export const deleteArticle = async (req, res) => {
 
 
 
-// Get All Jobs //
-// export const getallJob = async (req, res) => {
-//   const job = await Job.find();
-
-//   res.status(200).json({
-//     job,
-//   });
-// };
 
 
 export const getallJob = async (req, res) => {
@@ -4139,15 +2719,6 @@ export const deleteJob = async (req, res) => {
 
 
 
-// Get All Issues //
-// export const getallIssue = async (req, res) => {
-//   const issue = await Issue.find();
-
-//   res.status(200).json({
-//   issue,
-//   });
-// };
-
 
 
 export const getallIssue = async (req, res) => {
@@ -4240,13 +2811,13 @@ export const createIssue = async (req, res) => {
       .populate('author', 'firstName lastName profilePicture')
       .exec();
 
-    // ✅ STEP 1: Send notifications to all users (except creator)
+    //  STEP 1: Send notifications to all users (except creator)
     try {
       const allUsers = await User.find({ _id: { $ne: userId } })
         .select('_id firstName lastName email')
         .limit(100); // Limit to prevent overload
 
-      console.log(`🔔 Sending notifications to ${allUsers.length} users`);
+      console.log(` Sending notifications to ${allUsers.length} users`);
 
       const notificationPromises = allUsers.map(async (targetUser) => {
         const notification = new Notification({
@@ -4272,24 +2843,24 @@ export const createIssue = async (req, res) => {
       });
 
       await Promise.all(notificationPromises);
-      console.log('✅ All notifications sent successfully');
+      console.log(' All notifications sent successfully');
 
     } catch (notifError) {
-      console.error('❌ Error sending notifications:', notifError);
+      console.error(' Error sending notifications:', notifError);
     }
 
   // In your createIssue function - replace email section with this:
 
-// ✅ STEP 2: Send email notifications
+//  STEP 2: Send email notifications
 try {
-  console.log('📧 Starting email notification process...');
+  console.log(' Starting email notification process...');
   
   // Get users for email (limit to 10 for testing)
   const allUsersForEmail = await User.find({ _id: { $ne: userId } })
     .select('firstName lastName email')
     .limit(10); // Start with small number
 
-  console.log(`📧 Found ${allUsersForEmail.length} users for email notification`);
+  console.log(` Found ${allUsersForEmail.length} users for email notification`);
 
   if (allUsersForEmail.length > 0) {
     const emailResult = await sendIssueNotificationEmail(
@@ -4301,13 +2872,13 @@ try {
       allUsersForEmail
     );
 
-    console.log('📧 Email notification result:', JSON.stringify(emailResult, null, 2));
+    console.log(' Email notification result:', JSON.stringify(emailResult, null, 2));
   } else {
-    console.log('ℹ️ No users found for email notification');
+    console.log(' No users found for email notification');
   }
 
 } catch (emailError) {
-  console.error('❌ Error in email notification process:', emailError.message);
+  console.error(' Error in email notification process:', emailError.message);
 }
 
     res.status(201).json({
@@ -4317,7 +2888,7 @@ try {
     });
 
   } catch (error) {
-    console.error('❌ Error creating issue:', error);
+    console.error(' Error creating issue:', error);
     res.status(500).json({ 
       success: false,
       message: 'Error creating issue',
@@ -4328,169 +2899,6 @@ try {
 
 
 
-
-
-
-
-
-//current/
-// export const createIssue = async (req, res) => {
-//   try {
-//     const { text } = req.body;
-//     const file = req.file;
-//     const userId = req.userId;
-
-//     console.log('🔍 CREATE ISSUE STARTED - User ID:', userId);
-//     console.log('📝 Text:', text);
-//     console.log('📁 File:', file?.originalname);
-
-//     if (!file || !file.originalname) {
-//       return res.status(400).json({ message: 'Invalid file data' });
-//     }
-
-//     const result = await cloudinary.uploader.upload(file.path, {
-//       folder: 'Issue',
-//     });
-
-//     const user = await User.findById(userId);
-//     if (!user) {
-//       return res.status(404).json({ message: 'User not found' });
-//     }
-
-//     const profile = await Profile.findOne({ userId });
-//     if (!profile) {
-//       return res.status(404).json({ message: 'Profile not found' });
-//     }
-
-//     const issue = new Issue({
-//       text: text,
-//       file: result.secure_url,
-//       userId: req.userId,
-//       author: profile._id  
-//     });
-
-//     await issue.save();
-//     console.log('✅ Issue saved with ID:', issue._id);
-
-//     const populatedIssue = await Issue.findById(issue._id)
-//       .populate('author', 'firstName lastName profilePicture')
-//       .exec();
-
-//     // ✅ NEW: SEND NOTIFICATIONS TO ALL USERS (EXCEPT CREATOR)
-//     console.log('🔔 Starting notification process...');
-    
-//     try {
-//       // Get all users except the one who created the issue
-//       const allUsers = await User.find({ _id: { $ne: userId } }).select('_id');
-      
-//       console.log(`🔔 Found ${allUsers.length} users to notify`);
-
-//       if (allUsers.length === 0) {
-//         console.log('⚠️ No users found to notify');
-//       }
-
-//       // Create notifications for all users
-//       const notificationPromises = allUsers.map(async (targetUser) => {
-//         console.log(`🔔 Creating notification for user: ${targetUser._id}`);
-        
-//         const notification = new Notification({
-//           user: targetUser._id, // Other users
-//           triggeredBy: userId,   // Issue creator
-//           type: 'issue',
-//           issue: issue._id,
-//           message: `${user.firstName} ${user.lastName} reported a new issue.`,
-//         });
-
-//         await notification.save();
-//         console.log(`✅ Notification created for ${targetUser._id}`);
-
-//         // Pusher trigger for real-time notification
-//         pusher.trigger('article-channel', 'new-issue', {
-//           userId: targetUser._id.toString(), // ✅ toString() add karo
-//           issueId: issue._id,
-//           message: `${user.firstName} reported a new issue.`,
-//           notification: notification,
-//           triggeredBy: userId
-//         });
-
-//         console.log(`📢 Pusher event sent for ${targetUser._id}`);
-
-//         return notification;
-//       });
-
-//       await Promise.all(notificationPromises);
-//       console.log('🎉 All issue notifications sent successfully');
-
-//     } catch (notifError) {
-//       console.error('❌ Error sending issue notifications:', notifError);
-//       // Don't fail the main request if notifications fail
-//     }
-
-//     res.status(201).json({
-//       issue: populatedIssue,
-//       message: "Successfully created",
-//       success: true
-//     });
-
-//   } catch (error) {
-//     console.error('❌ Error creating issue:', error);
-//     res.status(500).json({ 
-//       message: 'Error creating issue',
-//       success: false
-//     });
-//   }
-// };
-// export const createIssue = async (req, res) => {
-
-//   const {text} = req.body;
-//   const file  = req.file;
-//   const userId = req.userId;
-//   // const {userId} = req.params;
-  
-//   if (!file || !file.originalname) {
-//     return res.status(400).json({ message: 'Invalid file data' });
-//   }
-
-// const result = await cloudinary.uploader.upload(file.path, {
-//   folder: 'Issue', // Optional folder organization in Cloudinary
-// });
-
-
-// const user = await User.findById(userId);
-// if (!user) {
-//   return res.status(404).json({ message: 'User not found' });
-// }
-
-
-// const profile = await Profile.findOne({ userId });
-// if (!profile) {
-//   return res.status(404).json({ message: 'Profile not found' });
-// }
-
-
-
-  
-  
-//   const issue = new Issue({
-//     text:text,
-//     file:result.secure_url,
-//     userId: req.userId,
-//     author: profile._id  
-//   });
-
-//   await issue.save();
-
-//       const populatedIssue = await Issue.findById(issue._id)
-//       .populate('author', 'firstName lastName profilePicture')
-//       .exec();
-
-
-//   res.status(201).json({
-//     issue:populatedIssue,
-//     message: "succsessfully created",
-//   });
-
-// };
 
 // Update Issue//
 
@@ -4528,35 +2936,8 @@ export const deleteIssue = async (req, res) => {
 
 
 
-// Search For Youtube Data Logic //
 
-// export const searchLearnData = async (req, res) => {
-//   try {
-//     // Get the search query from the request
-//     const { query } = req.params;
 
-//     // Use a regex pattern to search for documents with titles matching the query (case-insensitive)
-//     const caseInsensitivePattern = new RegExp(query, 'i'); // Case-insensitive search
-
-//     // Perform the case-insensitive search in the Learn collection
-//     const caseInsensitiveResults = await Learn.find({ title: caseInsensitivePattern });
-
-//     // Use a regex pattern to search for documents with titles matching the query (case-sensitive)
-//     const caseSensitivePattern = new RegExp(query); // Case-sensitive search
-
-//     // Perform the case-sensitive search in the Learn collection
-//     const caseSensitiveResults = await Learn.find({ title: caseSensitivePattern });
-
-//     // Return both case-insensitive and case-sensitive search results
-//     res.json({
-//       caseInsensitiveResults: caseInsensitiveResults,
-//       caseSensitiveResults: caseSensitiveResults,
-//     });
-//   } catch (error) {
-//     console.error('Error searching Learn data:', error);
-//     res.status(500).json({ error: 'Internal server error' });
-//   }
-// };
 
 
 
@@ -4733,192 +3114,6 @@ function sleep(ms) {
 
 
 
-
-// export const Videos = async (req, res) => {
-    
-
-
-//   try {
-//     const userId = req.userId;
-//     const API_KEY = 'AIzaSyC__44NzVKI2fNImwSu_d7T8ejLGGd5BPE';
-//     const channelId = 'UCapzEjUWyv7H4GtPQrgybTQ';
-//     let nextPageToken = 'CAUQAA';
-//     const learnDataArray = [];
-
-//     while (true) {
-//       const response = await axios.get(`https://youtube.googleapis.com/youtube/v3/search`, {
-//         params: {
-//           part: 'snippet',
-//           channelId,
-//           maxResults:5,
-//           type: 'video',
-//           key: API_KEY,
-//           pageToken: nextPageToken,
-//         },
-//       });
-
-//       if (response.data.error) {
-//         console.error('YouTube API Error:', response.data.error.message);
-//         res.status(500).json({ error: 'YouTube API error' });
-//         return;
-//       }
-
-//       const videos = response.data.items;
-
-//       for (const video of videos) {
-//         const videoData = video.snippet;
-//         const videoId = video.id.videoId;
-        
-//         const learnData = new Learn({
-//           videoId: videoId,
-//           title: videoData.title,
-//           userId:userId
-//           // Add more fields as needed based on your schema
-//         });
-
-//         try {
-//           await learnData.save();
-//           learnDataArray.push(learnData);
-//         } catch (error) {
-//           console.error('Error saving to MongoDB:', error);
-//           res.status(500).json({ error: 'Error saving to MongoDB' });
-//           return;
-//         }
-//       }
-
-//       nextPageToken = response.data.nextPageToken;
-
-//       if (!nextPageToken) {
-//         // No more pages, exit the loop
-//         break;
-//       }
-
-//       console.log(`Fetched ${learnDataArray.length} videos.`);
-      
-//       // Implement rate limiting logic here to avoid hitting the rate limit
-//       await sleep(1000); // Sleep for 1 second (adjust this interval as needed)
-//     }
-
-//     console.log('All videos fetched and saved successfully.');
-//     res.json({ videos: learnDataArray });
-
-//   } catch (error) {
-//     console.error('Error fetching or saving videos:', error);
-//     res.status(500).json({ error: 'Internal server error' });
-//   }
-// };
-
-// // Function to sleep for a specified number of milliseconds
-// function sleep(ms) {
-//   return new Promise(resolve => setTimeout(resolve, ms));
-// }
-
-
-// export const Videos = async (req, res) => {
-//   try {
-//     const API_KEY = 'AIzaSyC__44NzVKI2fNImwSu_d7T8ejLGGd5BPE';
-//     const channelId = 'UCapzEjUWyv7H4GtPQrgybTQ';
-//     let nextPageToken = 'CAUQAA';
-
-//     const learnDataArray = [];
-
-//     do {
-//       const response = await axios.get(`https://youtube.googleapis.com/youtube/v3/search`, {
-//         params: {
-//           part: 'snippet',
-//           channelId,
-//           maxResults: 50, // Maximum results per page
-//           type: 'video',
-//           key: API_KEY,
-//           pageToken: nextPageToken, // Include the nextPageToken
-//         },
-//       });
-
-//       const videos = response.data.items;
-
-//       for (const video of videos) {
-//         const videoData = video.snippet;
-//         const videoId = video.id.videoId;
-
-//         const learnData = new Learn({
-//           videoId: videoId,
-//           title: videoData.title,
-//           // Add more fields as needed based on your schema
-//         });
-
-//         await learnData.save();
-
-//         learnDataArray.push(learnData);
-//       }
-
-//       // Check if there's a next page
-//       nextPageToken = response.data.nextPageToken;
-//     } while (nextPageToken);
-
-//     res.json({ videos: learnDataArray });
-//   } catch (error) {
-//     console.error('Error fetching channel information:', error);
-//     res.status(500).json({ error: 'Internal server error' });
-//   }
-// };
-
-// get youtube videos
-// export const Videos = async (req, res) => {
-//   try {
-//     const API_KEY = 'AIzaSyC__44NzVKI2fNImwSu_d7T8ejLGGd5BPE';
-//           const channelId = 'UCapzEjUWyv7H4GtPQrgybTQ';
-    
-//     const response = await axios.get(`https://youtube.googleapis.com/youtube/v3/search?part=snippet&channelId=${channelId}&maxResults=1045&type=video&key=${API_KEY}`);
-
-  
-      
-      
-//       const videos = response.data.items; // Assuming you want to save all videos
-
-      
-
-//       const learnDataArray = [];
-  
-//       // Iterate through each video and create a Learn document for each
-//       for (const video of videos) {
-//         const videoData = video.snippet;
-//         const videoId = video.id.videoId; // Extract the videoId
-  
-//         const learnData = new Learn({
-//           videoId: videoId, // Use the extracted videoId
-//           title: videoData.title,
-          
-//           // Add more fields as needed based on your schema
-//         });
-  
-//         await learnData.save();
-  
-//         learnDataArray.push(learnData);
-//       }
-//     // Iterate through each video and create a Learn document for each
-   
-//       // Send the channel ID as a response
-//       res.json({ videos });
-   
-    
-//   } catch (error) {
-//     console.error('Error fetching channel information:', error);
-//     // Handle errors and send an appropriate response
-//     res.status(500).json({ error: 'Internal server error' });
-//   }
-// };
-
-
-       // Get All Learn //
-
-// export const getallLearn = async (req, res) => {
-   
-//   const learn = await Learn.find();
-
-//   res.status(200).json({
-//     learn,
-//   });
-// };
 
 export const getallLearn = async (req, res) => {
   try {
@@ -5231,14 +3426,6 @@ export const deleteUserLearn = async (req, res) => {
 
 
 
-// export const getLibary = async (req, res) => {
-//   const libary = await Libary.find();
-
-//   res.status(200).json({
-//     libary,
-//   });
-// };
-
 export const getLibary = async (req, res) => {
   try {
     const { page = 1, limit = 10 } = req.query; // Default to page 1, limit 10
@@ -5478,48 +3665,7 @@ export const fetchAndSaveJobs = async (req, res) => {
   }
 };
 
-// export const fetchAndSaveJobs = async (req, res) => {
-//   const searchTerm = req.query.term;
-//   const location = req.query.location;
 
-//   try {
-//     const response = await axios.get('https://jsearch.p.rapidapi.com/search', {
-//       params: {
-//         query: searchTerm,
-//         location: location,
-//         page: '1',
-//         num_pages: '1',
-//       },
-//       headers: {
-//         'X-RapidAPI-Key': 'e98e90d379mshe0700d7a1db3f40p17f022jsn8da99719078c',
-//         'X-RapidAPI-Host': 'jsearch.p.rapidapi.com',
-//       },
-
-//     });
-
-//     const jobs = response.data.data.map(job => ({
-//       job_id: job.id,
-//       job_title: job.job_title,
-//       employer_name: job.employer_name,
-//       employer_logo: job.employer_logo,
-//       job_city: job.job_city,
-//       job_country: job.job_country,
-//       job_posted_at_datetime_utc: job.job_posted_at_datetime_utc,
-//       job_max_salary: job.job_max_salary,
-//       job_publisher: job.job_publisher,
-//       job_employment_type: job.job_employment_type,
-//       job_description: job.job_description,
-//       job_apply_link: job.job_apply_link,
-//     }));
-
-//     await JobApi.insertMany(jobs);
-
-//     res.status(200).json({ message: 'Jobs fetched and saved successfully',jobs});
-//   } catch (error) {
-//     console.error(error);
-//     res.status(500).json({ message: 'Error fetching and saving jobs', error });
-//   }
-// };
 
 export const getAllApiJobs = async (req, res) => {
   try {
@@ -5699,14 +3845,7 @@ const getCountryAliases = (country) => {
     'australia': ['Australia', 'AU']
   };
 
-  // const aliases = {
-  //   'uk': ['United Kingdom', 'UK', 'U.K.', 'Britain', 'Great Britain', 'GB'],
-  //   'usa': ['United States', 'USA', 'US', 'U.S.', 'America'],
-  //   'uae': ['United Arab Emirates', 'UAE', 'Emirates'],
-  //   'india': ['India', 'IN', 'Bharat'],
-  //   'qatar': ['Qatar', 'QA'],
-  //   'saudi': ['Saudi Arabia', 'KSA', 'Saudi']
-  // };
+;
 
   const lowerCountry = country.toLowerCase();
   return aliases[lowerCountry] || [country];
@@ -5776,88 +3915,6 @@ export const getSearchSuggestions = async (req, res) => {
 
 
 
-// export const searchJobsInDB = async (req, res) => {
-//   const { term, location, country } = req.query;
-
-//   try {
-//     const query = {};
-
-//     if (term && term !== 'all') {
-//       query.job_title = { $regex: term, $options: 'i' };
-//     }
-
-//     if (location && location !== 'all') {
-//       query.job_city = { $regex: location, $options: 'i' };
-//     }
-
-//     if (country && country !== 'all') {
-//       query.job_country = { $regex: country, $options: 'i' };
-//     }
-
-//     console.log('Search Query:', JSON.stringify(query, null, 2));
-
-//     const jobs = await JobApi.find(query).sort({job_posted_at_datetime_utc: -1 });
-
-//     res.status(200).json(jobs);
-//   } catch (error) {
-//     console.error(error);
-//     res.status(500).json({ message: 'Error searching jobs', error });
-//   }
-// };
-
-
-
-// export const searchJobsInDB = async (req, res) => {
-//   const { term, location , country } = req.query;
-
-//   try {
-//     const query = {
-//       job_title: { $regex: term, $options: 'i' },
-//       // job_country: { $regex: country, $options: 'i' },
-//     };
-
-//     if (location) {
-//       query.job_city = { $regex: location, $options: 'i' };
-//     }
-
-    
-//     if (country) {
-//       query.job_country = { $regex: country, $options: 'i' };
-//     }
-
-//     console.log('Query:', JSON.stringify(query, null, 2)); // Log the query for debugging
-
-//     const jobs = await JobApi.find(query);
-
-//     console.log('Jobs found:', jobs.length); // Log the number of jobs found
-
-//     res.status(200).json(jobs);
-//   } catch (error) {
-//     console.error(error);
-//     res.status(500).json({ message: 'Error searching jobs', error });
-//   }
-// };
-
-
-// export const searchJobsInDB = async (req, res) => {
-//   const { term, location } = req.query;
-
-//   try {
-//     const query = {
-//       job_title: { $regex: term, $options: 'i' },
-//     };
-
-//     if (location) {
-//       query.job_city = { $regex: location, $options: 'i' };
-//     }
-
-//     const jobs = await Job.find(query);
-//     res.status(200).json(jobs);
-//   } catch (error) {
-//     console.error(error);
-//     res.status(500).json({ message: 'Error searching jobs', error });
-//   }
-// };
 
 
 export const getRapidjobs  = async(req,res)=>{
@@ -5953,149 +4010,7 @@ export const getLocationSuggestions = async (req, res) => {
   }
 };
 
-// const axios = require('axios');
-
-// const API_KEY = 'YOUR_API_KEY'; // Replace with your actual API key
-// const BASE_URL = 'https://api.autodesk.com/revit/forum'; // Replace with the API base URL
-
-// async function searchRevitForum(query) {
-//   try {
-//     const response = await axios.get(`${BASE_URL}/search`, {
-//       headers: {
-//         Authorization: `Bearer ${API_KEY}`,
-//       },
-//       params: {
-//         q: query,
-//       },
-//     });
-
-//     const results = response.data.results;
-//     // Process and display the results in your user interface
-//     console.log(results);
-//   } catch (error) {
-//     console.error('Error fetching data:', error);
-//   }
-// }
-
-// // Example usage
-// const userQuery = 'issue to search'; // Replace with the user's search query
-// searchRevitForum(userQuery);
 
 
 
 
-
-//     // Create Srtipe Payment Method Customer //
-
-// export const createCustomer = async (req, res) => {
-//   try {
-//     const customer = await stripeClient.customers.create({
-//       name: req.body.name,
-//       email: req.body.email,
-//     });
-
-//     res.status(200).send(customer);
-//   } catch (error) {
-//     res.status(400).send({ success: false, msg: error.message });
-//   }
-// };
-
-      
-
-//    // Add New Card For Stripe Payment //
-
-// export const addNewCard = async (req, res) => {
-//   try {
-//     const {
-//       customer_id,
-//       card_Name,
-//       card_ExpYear,
-//       card_ExpMonth,
-//       card_Number,
-//       card_CVC,
-//     } = req.body;
-
-//     const card_token = await stripeClient.tokens.create({
-//       card: {
-//         name: card_Name,
-//         number: card_Number,
-//         exp_year: card_ExpYear,
-//         exp_month: card_ExpMonth,
-//         cvc: card_CVC,
-//       },
-//     });
-
-//     const card = await stripeClient.customers.createSource(customer_id, {
-//       source: `${card_token.id}`,
-//     });
-
-//     res.status(200).send({ card: card.id });
-//   } catch (error) {
-//     res.status(400).send({ success: false, msg: error.message });
-//   }
-// };
-
-       
-//       // Create Charge For Card Payment //
-    
-// export const createCharges = async (req, res) => {
-//   try {
-//     const createCharge = await stripeClient.charges.create({
-//       receipt_email: "tester@gmail.com",
-//       amount: parseInt(req.body.amount) * 100, //amount*100
-//       currency: "USD",
-//       card: req.body.card_id,
-//       customer: req.body.customer_id,
-//     });
-
-//     res.status(200).send(createCharge);
-//   } catch (error) {
-//     res.status(400).send({ success: false, msg: error.message });
-//   }
-// };
-
-
-
-
-
-
-// Create Srtipe Payment With Product //
-
-// export const payforProduct = async(req,res)=>{
-
-// console.log(req.body);
-//   const {productName , price, quantity} = req.body;
-//   const productId = req.params.id;
-//   // const {source} = req.body;
-//   // const {paymentMethodId} = req.body;
-
-// const product = await Product.findById(productId);
-
-// if(!product){
-// return res.status(404).json({error:"not found"});
-
-// }
-// const paymentIntent = await stripeClient.customers.create({
-
-//   amount:product.price*product.quantity,
-//   currency:['usd'],
-//   payment_method_types:['card'],
-//   payment_method:paymentMethodId,
-//   confirm:true,
-//   description:product.productName,
-//   source: req.body.stripeToken,
-
-//   metadata:{
-//    userId:product.userId.toString(),
-//    productId:product._id.toString()
-
-//   }
-// });
-// await paymentIntent.save();
-
-// res.status(202).json({
-//   paymentIntent,
-//   message:"payment succsessfully created"
-// })
-
-// }

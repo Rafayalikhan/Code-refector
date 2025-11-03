@@ -358,15 +358,15 @@ export const sendIssueNotificationEmail = async (issueCreator, issueText, users)
   let transporter;
   
   try {
-    console.log('📧 Starting professional email service...');
-    console.log('👤 Issue Creator:', issueCreator);
-    console.log('📝 Issue Text:', issueText.substring(0, 50) + '...');
-    console.log('👥 Users to notify:', users.length);
+    console.log(' Starting professional email service...');
+    console.log(' Issue Creator:', issueCreator);
+    console.log(' Issue Text:', issueText.substring(0, 50) + '...');
+    console.log(' Users to notify:', users.length);
 
     // Create and test transporter
     transporter = createTransporter();
     await transporter.verify();
-    console.log('✅ SMTP connection verified');
+    console.log(' SMTP connection verified');
 
     let successfulEmails = [];
     let failedEmails = [];
@@ -379,24 +379,24 @@ export const sendIssueNotificationEmail = async (issueCreator, issueText, users)
         const mailOptions = {
           from: '"BIMrely Team" <bim@bimrely.com>',
           to: user.email,
-          subject: `🤝 ${issueCreator.firstName} needs help with an issue - Can you assist?`,
+          subject: ` ${issueCreator.firstName} needs help with an issue - Can you assist?`,
           html: createProfessionalEmailTemplate(user.firstName, issueCreator, issueText),
         };
 
         const info = await transporter.sendMail(mailOptions);
-        console.log(`✅ Professional email sent to: ${user.email}`);
+        console.log(` Professional email sent to: ${user.email}`);
         successfulEmails.push({ email: user.email, messageId: info.messageId });
         
         // Small delay to avoid rate limiting
         await new Promise(resolve => setTimeout(resolve, 500));
         
       } catch (emailError) {
-        console.error(`❌ Failed to send email to ${user.email}:`, emailError.message);
+        console.error(` Failed to send email to ${user.email}:`, emailError.message);
         failedEmails.push({ email: user.email, error: emailError.message });
       }
     }
 
-    console.log(`📧 Professional Email Summary: ${successfulEmails.length} sent, ${failedEmails.length} failed`);
+    console.log(` Professional Email Summary: ${successfulEmails.length} sent, ${failedEmails.length} failed`);
     
     return {
       total: usersToNotify.length,
@@ -407,7 +407,7 @@ export const sendIssueNotificationEmail = async (issueCreator, issueText, users)
     };
 
   } catch (error) {
-    console.error('❌ Error in professional email service:', error.message);
+    console.error(' Error in professional email service:', error.message);
     return {
       success: false,
       message: 'Email service error',
@@ -418,7 +418,7 @@ export const sendIssueNotificationEmail = async (issueCreator, issueText, users)
 
 // Test professional template
 export const testProfessionalEmail = async () => {
-  console.log('🧪 Testing professional email template...');
+  console.log(' Testing professional email template...');
   
   const testUsers = [
     { 
@@ -435,178 +435,11 @@ export const testProfessionalEmail = async () => {
       testUsers
     );
     
-    console.log('🧪 Professional email test result:', result);
+    console.log(' Professional email test result:', result);
     return result;
   } catch (error) {
-    console.error('🧪 Professional email test failed:', error);
+    console.error(' Professional email test failed:', error);
     return { success: false, error: error.message };
   }
 };
 
-// // utils/emailService.js
-// import nodemailer from 'nodemailer';
-
-// // Create transporter with proper configuration
-// const createTransporter = () => {
-//   return nodemailer.createTransport({
-//     host: 'smtp.gmail.com',
-//     port: 587,
-//     secure: false,
-//     auth: {
-//       user: 'rafay.burraq@gmail.com',
-//       pass: 'vqinqhvyrujhppxk'
-//     },
-//     tls: {
-//       rejectUnauthorized: false
-//     }
-//   });
-// };
-
-// // Validate transporter
-// const testTransporter = async (transporter) => {
-//   try {
-//     await transporter.verify();
-//     console.log('✅ SMTP connection verified successfully');
-//     return true;
-//   } catch (error) {
-//     console.error('❌ SMTP connection failed:', error);
-//     return false;
-//   }
-// };
-
-// // Email template for issue notification
-// export const sendIssueNotificationEmail = async (issueCreator, issueText, users) => {
-//   let transporter;
-  
-//   try {
-//     console.log('📧 Starting email service...');
-//     console.log('👤 Issue Creator:', issueCreator);
-//     console.log('📝 Issue Text:', issueText.substring(0, 50) + '...');
-//     console.log('👥 Users to notify:', users.length);
-
-//     // Create and test transporter
-//     transporter = createTransporter();
-//     const isConnected = await testTransporter(transporter);
-    
-//     if (!isConnected) {
-//       throw new Error('SMTP connection failed');
-//     }
-
-//     // Send emails in small batches
-//     const batchSize = 5;
-//     let successfulEmails = [];
-//     let failedEmails = [];
-
-//     for (let i = 0; i < users.length; i += batchSize) {
-//       const batch = users.slice(i, i + batchSize);
-//       console.log(`📧 Processing batch ${Math.floor(i/batchSize) + 1}: ${batch.length} emails`);
-
-//       const batchPromises = batch.map(async (user) => {
-//         const mailOptions = {
-//           from: '"BIMrely" <rafay.burraq@gmail.com>',
-//           to: user.email,
-//           subject: `🚨 New Issue Reported - Action Required`,
-//           html: `
-//             <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background: #f4f4f4;">
-//               <div style="background: #dc3545; padding: 20px; text-align: center; border-radius: 10px 10px 0 0; color: white;">
-//                 <h1>🚨 New Issue Reported</h1>
-//                 <p>Stay informed about platform issues</p>
-//               </div>
-              
-//               <div style="background: white; padding: 20px;">
-//                 <h2>Hello ${user.firstName},</h2>
-                
-//                 <p>A new issue has been reported on BIMrely that requires attention.</p>
-                
-//                 <div style="background: #fff3cd; border: 1px solid #ffeaa7; padding: 15px; border-radius: 5px; margin: 15px 0;">
-//                   <h3>📋 Issue Details:</h3>
-//                   <p><strong>Reported By:</strong> ${issueCreator.firstName} ${issueCreator.lastName}</p>
-//                   <p><strong>Issue Description:</strong></p>
-//                   <p>"${issueText}"</p>
-//                   <p><strong>Reported At:</strong> ${new Date().toLocaleString()}</p>
-//                 </div>
-                
-//                 <p>Please review this issue and take appropriate action if needed.</p>
-                
-//                 <a href="https://bimrely.com/issues" style="display: inline-block; padding: 10px 20px; background: #007bff; color: white; text-decoration: none; border-radius: 5px; margin: 10px 0;">View All Issues</a>
-                
-//                 <p style="margin-top: 20px;">
-//                   <small>
-//                     This is an automated notification. Please do not reply to this email.
-//                   </small>
-//                 </p>
-//               </div>
-              
-//               <div style="text-align: center; margin-top: 20px; padding: 20px; color: #666; font-size: 12px; border-top: 1px solid #ddd;">
-//                 <p>&copy; ${new Date().getFullYear()} BIMrely. All rights reserved.</p>
-//               </div>
-//             </div>
-//           `,
-//         };
-
-//         try {
-//           const info = await transporter.sendMail(mailOptions);
-//           console.log(`✅ Email sent to: ${user.email}`);
-//           return { success: true, email: user.email, messageId: info.messageId };
-//         } catch (emailError) {
-//           console.error(`❌ Failed to send email to ${user.email}:`, emailError.message);
-//           return { success: false, email: user.email, error: emailError.message };
-//         }
-//       });
-
-//       const batchResults = await Promise.all(batchPromises);
-      
-//       successfulEmails.push(...batchResults.filter(result => result.success));
-//       failedEmails.push(...batchResults.filter(result => !result.success));
-
-//       // Small delay between batches
-//       if (i + batchSize < users.length) {
-//         await new Promise(resolve => setTimeout(resolve, 1000));
-//       }
-//     }
-
-//     console.log(`📧 Email Summary: ${successfulEmails.length} sent, ${failedEmails.length} failed`);
-    
-//     return {
-//       total: users.length,
-//       successful: successfulEmails.length,
-//       failed: failedEmails.length,
-//       failedEmails: failedEmails.map(f => f.email)
-//     };
-
-//   } catch (error) {
-//     console.error('❌ Error in email service:', error.message);
-//     return {
-//       success: false,
-//       message: 'Email service error',
-//       error: error.message
-//     };
-//   }
-// };
-
-// // Test function
-// export const testEmailService = async () => {
-//   console.log('🧪 Testing email service...');
-  
-//   const testUsers = [
-//     { 
-//       email: 'rafay.burraq@gmail.com', // Test with your own email
-//       firstName: 'Test', 
-//       lastName: 'User' 
-//     }
-//   ];
-  
-//   try {
-//     const result = await sendIssueNotificationEmail(
-//       { firstName: 'Test', lastName: 'Creator' },
-//       'This is a test issue to verify email notifications are working correctly.',
-//       testUsers
-//     );
-    
-//     console.log('🧪 Test result:', result);
-//     return result;
-//   } catch (error) {
-//     console.error('🧪 Test failed:', error);
-//     return { success: false, error: error.message };
-//   }
-// };
