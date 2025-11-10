@@ -119,11 +119,65 @@ const upload = multer({ storage: cloudinaryStorage });
 
 router.get("/search", auth,mentionUser);
 
+// Article Routes //
 
 router.get("/get-article",auth,getallArticle);
 router.post("/create-article",auth,upload.single("file"), createArticle);
 router.put("/update-article/:id",auth,upload.single("file"),updateArticle);
 router.delete("/delete-article/:id",auth, deleteArticle);
+
+
+// Like an article
+router.put('/articles/:articleId',auth, likeArticle);
+
+router.get('/notifications/:userId', auth, getNotifications);
+
+// Share an article
+router.post('/articles/:articleId/share',auth, shareArticle);
+
+// fetchShared Article
+
+router.get('/profiles/:userId/shared-articles', auth, fetchSharedArticles);
+
+
+// Delete a shared article
+router.delete('/profiles/:userId/shared-articles/:articleId', auth, deleteSharedArticle);
+
+// Comment on an article
+router.post('/articles/:articleId/comment',auth, commentArticle);
+
+// delete comment //
+
+router.delete('/articles/:articleId/:commentId/delete',auth,deleteComment);
+
+// update comment //
+
+router.put('/articles/:articleId/:commentId/update',auth,updateComment);
+
+//like on comment
+router.put('/articles/:articleId/comments/:commentId/like',auth,likeComment);
+
+//like on reply
+router.put('/articles/:articleId/comments/:commentId/:replyId/like',auth,likeReply);
+
+// edit reply
+router.put('/articles/:articleId/comments/:commentId/:replyId/edit', auth, editReply);
+
+// delete reply
+router.delete('/articles/:articleId/comments/:commentId/:replyId/delete', auth, deleteReply);
+
+//Reply on comment//
+router.post('/articles/comments/:commentId/:articleId/replies',auth,replyComment);
+
+// nested reply//
+router.post('/articles/:articleId/comments/:commentId/replies/:replyId',auth, nestedReply);
+
+
+
+
+
+
+
 
 
 // Jobs Routes //
@@ -132,8 +186,6 @@ router.get("/jobs", auth, getallJob);
 router.post("/create-job",auth,upload.single("file"),createJob);
 router.put("/update-job/:id", auth, upload.single("file"),updateJob);
 router.delete("/delete-job/:id", auth, deleteJob);
-
-
 router.post('/jobs/:jobId/comment',auth, commentJob);
 router.delete('/jobs/:jobId/:commentId/delete',auth,deleteCommentJob);
 router.put('/jobs/:jobId/:commentId/update',auth,updateCommentJob);
@@ -283,64 +335,7 @@ router.put('/learns/:learnId/comments/:commentId/like',auth,likeCommentLearn);
 //   router.post("/comment/:id",auth,commentArticle);
 
 
-// Like an article
-router.put('/articles/:articleId',auth, likeArticle);
 
-
-router.get('/notifications/:userId', auth, getNotifications);
-
-// Share an article
-router.post('/articles/:articleId/share',auth, shareArticle);
-
-// fetchShared Article
-
-router.get('/profiles/:userId/shared-articles', auth, fetchSharedArticles);
-
-
-// Delete a shared article
-router.delete('/profiles/:userId/shared-articles/:articleId', auth, deleteSharedArticle);
-
-
-// Comment on an article
-router.post('/articles/:articleId/comment',auth, commentArticle);
-
-// delete comment //
-
-router.delete('/articles/:articleId/:commentId/delete',auth,deleteComment);
-
-
-
-// update comment //
-
-router.put('/articles/:articleId/:commentId/update',auth,updateComment);
-
-
-//like on comment
-
-
-router.put('/articles/:articleId/comments/:commentId/like',auth,likeComment);
-
-
-
-//like on reply
-
-
-router.put('/articles/:articleId/comments/:commentId/:replyId/like',auth,likeReply);
-
-
-
-// edit reply
-router.put('/articles/:articleId/comments/:commentId/:replyId/edit', auth, editReply);
-
-
-// delete reply
-router.delete('/articles/:articleId/comments/:commentId/:replyId/delete', auth, deleteReply);
-
-//Reply on comment//
-router.post('/articles/comments/:commentId/:articleId/replies',auth,replyComment);
-
-// nested reply//
-router.post('/articles/:articleId/comments/:commentId/replies/:replyId',auth, nestedReply);
 
 
 
