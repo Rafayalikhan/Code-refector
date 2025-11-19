@@ -165,79 +165,79 @@ router.post('/scrape', async (req, res) => {
 
 // Get all projects
 // Backend route - agent/projects with pagination
-router.get('/projects', auth, async (req, res) => {
-  try {
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 12;
-    const skip = (page - 1) * limit;
-
-    const projects = await Project.find({ status: 'active' })
-      .sort({ createdAt: -1 })
-      .skip(skip)
-      .limit(limit);
-
-    const totalProjects = await Project.countDocuments({ status: 'active' });
-
-    res.status(200).json({
-      success: true,
-      data: {
-        projects,
-        pagination: {
-          currentPage: page,
-          totalPages: Math.ceil(totalProjects / limit),
-          totalProjects,
-          hasNextPage: page < Math.ceil(totalProjects / limit),
-          hasPrevPage: page > 1
-        }
-      }
-    });
-  } catch (error) {
-    console.error('Error fetching projects:', error);
-    res.status(500).json({ 
-      success: false,
-      message: 'Error fetching projects' 
-    });
-  }
-});
-// router.get('/projects', async (req, res) => {
+// router.get('/projects', auth, async (req, res) => {
 //   try {
-//     const { page = 1, limit = 20, website } = req.query;
+//     const page = parseInt(req.query.page) || 1;
+//     const limit = parseInt(req.query.limit) || 12;
 //     const skip = (page - 1) * limit;
 
-//     let query = { status: 'active' };
-//     if (website) {
-//       query.website = website;
-//     }
-
-//     const projects = await Project.find(query)
-//       .sort({ lastScraped: -1 })
+//     const projects = await Project.find({ status: 'active' })
+//       .sort({ createdAt: -1 })
 //       .skip(skip)
-//       .limit(parseInt(limit))
-//       .lean();
+//       .limit(limit);
 
-//     const total = await Project.countDocuments(query);
+//     const totalProjects = await Project.countDocuments({ status: 'active' });
 
-//     res.json({
+//     res.status(200).json({
 //       success: true,
 //       data: {
 //         projects,
 //         pagination: {
-//           page: parseInt(page),
-//           limit: parseInt(limit),
-//           total,
-//           pages: Math.ceil(total / limit)
+//           currentPage: page,
+//           totalPages: Math.ceil(totalProjects / limit),
+//           totalProjects,
+//           hasNextPage: page < Math.ceil(totalProjects / limit),
+//           hasPrevPage: page > 1
 //         }
 //       }
 //     });
 //   } catch (error) {
-//     console.error('❌ Error fetching projects:', error);
-//     res.status(500).json({
+//     console.error('Error fetching projects:', error);
+//     res.status(500).json({ 
 //       success: false,
-//       message: 'Failed to fetch projects',
-//       error: error.message
+//       message: 'Error fetching projects' 
 //     });
 //   }
 // });
+router.get('/projects', async (req, res) => {
+  try {
+    const { page = 1, limit = 20, website } = req.query;
+    const skip = (page - 1) * limit;
+
+    let query = { status: 'active' };
+    if (website) {
+      query.website = website;
+    }
+
+    const projects = await Project.find(query)
+      .sort({ lastScraped: -1 })
+      .skip(skip)
+      .limit(parseInt(limit))
+      .lean();
+
+    const total = await Project.countDocuments(query);
+
+    res.json({
+      success: true,
+      data: {
+        projects,
+        pagination: {
+          page: parseInt(page),
+          limit: parseInt(limit),
+          total,
+          pages: Math.ceil(total / limit)
+        }
+      }
+    });
+  } catch (error) {
+    console.error('❌ Error fetching projects:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Failed to fetch projects',
+      error: error.message
+    });
+  }
+});
 
 // Get scraping logs
 router.get('/logs', async (req, res) => {
