@@ -4,7 +4,7 @@ import { aecScrapingService } from '../services/aecScrapingService.js';
 import { Project } from '../Models/Project.js';
 import { ScrapingLog } from '../Models/ScrapingLog.js';
 import { genslerScraper } from './genslerScraper.js';
-
+import puppeteer from 'puppeteer';
 const router = Router();
 
 // Manual scraping trigger
@@ -43,6 +43,100 @@ router.post('/scrape-gensler', async (req, res) => {
     });
   }
 });
+
+
+router.get('/debug-gensler', async (req, res) => {
+  let browser;
+  try {
+   
+    
+    browser = await puppeteer.launch({
+      headless: 'new',
+      protocolTimeout: 180000,
+      args: ['--no-sandbox', '--disable-setuid-sandbox']
+    });
+
+    const page = await browser.newPage();
+    await page.setViewport({ width: 1920, height: 1080 });
+    
+    console.log('Loading page...');
+    await page.goto('https://www.gensler.com/projects/all', {
+      waitUntil: 'domcontentloaded',
+      timeout: 60000
+    });
+
+    await page.waitForSelector('.filter__item', { timeout: 30000 });
+    
+    // Get page info
+    const pageInfo = await page.evaluate(() => {
+      const items = document.querySelectorAll('.filter__item');
+      
+      // Get first 3 items detailed info
+      const samples = [];
+      items.forEach((item, index) => {
+        if (index < 3) {
+          const titleEl = item.querySelector('.filter__item__main-link');
+          const descEl = item.querySelector('.filter__item__summary');
+          const imgEl = item.querySelector('img');
+          
+          samples.push({
+            title: titleEl ? titleEl.textContent.trim() : 'NO TITLE',
+            titleHref: titleEl ? titleEl.href : 'NO HREF',
+            description: descEl ? descEl.textContent.trim().substring(0, 100) : 'NO DESC',
+            imageSrc: imgEl ? imgEl.src : 'NO IMAGE',
+            imageDataSrc: imgEl ? imgEl.getAttribute('data-src') : 'NO DATA-SRC',
+            html: item.outerHTML.substring(0, 500) // First 500 chars
+          });
+        }
+      });
+      
+      return {
+        totalItems: items.length,
+        samples: samples,
+        bodyClasses: document.body.className,
+        url: window.location.href
+      };
+    });
+
+    await browser.close();
+
+    res.json({
+      success: true,
+      pageInfo
+    });
+
+  } catch (error) {
+    if (browser) await browser.close();
+    res.status(500).json({
+      success: false,
+      error: error.message,
+      stack: error.stack
+    });
+  }
+});
+
+
+
+router.get('/test-gensler', async (req, res) => {
+  try {
+    const projects = await aecScrapingService.scrapeGensler();
+    
+    res.json({
+      success: true,
+      count: projects.length,
+      projects: projects.slice(0, 5), // First 5 for preview
+      sample: projects[0] // Detailed view of one project
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      error: error.message
+    });
+  }
+});
+
+
+
 
 
 

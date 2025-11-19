@@ -81,6 +81,12 @@ import {
   getSearchSuggestions,
   markNotificationAsRead,
   markAllNotificationsAsRead,
+likeProject,
+likeProjectComment,
+updateProjectComment,
+shareProject,
+commentOnProject,
+deleteProjectComment,
 
  GetJobApi,
 
@@ -118,6 +124,29 @@ const upload = multer({ storage: cloudinaryStorage });
 
 
 router.get("/search", auth,mentionUser);
+
+
+
+
+
+// Like a Project
+router.put('/:projectId/like', auth, likeProject);
+
+// Like a Comment on Project
+router.put('/:projectId/comments/:commentId/like', auth, likeProjectComment);
+
+// Update Comment
+router.put('/:projectId/comments/:commentId/update', auth, updateProjectComment);
+
+// Share a Project
+router.post('/:projectId/share', auth, shareProject);
+
+// Comment on a Project
+router.post('/:projectId/comment', auth, commentOnProject);
+
+// Delete Comment
+router.delete('/:projectId/comments/:commentId/delete', auth, deleteProjectComment);
+
 
 // Article Routes //
 
@@ -242,24 +271,26 @@ router.put('/issues/:issueId',auth, likeIssue);
 
 router.put('/issues/:issueId/comments/:commentId/like',auth,likeCommentIssue);
 
+// update comment //
 
-router.delete('/profiles/:userId/shared-issues/:issueId', auth, deleteSharedIssue);
+router.put('/issues/:issueId/:commentId/update',auth,updateCommentIssue);
 
 // Share an Issue
 router.post('/issues/:issueId/share', auth, shareIssue);
+
+// Comment on an Issue
+router.post('/issues/:issueId/comment',auth, commentIssue);
+
+
+
+router.delete('/profiles/:userId/shared-issues/:issueId', auth, deleteSharedIssue);
+
+
 
 router.delete('/issues/:issueId/:commentId/delete',auth,deleteCommentIssue);
 
 
 
-// update comment //
-
-router.put('/issues/:issueId/:commentId/update',auth,updateCommentIssue);
-
-
-
-// Comment on an Issue
-router.post('/issues/:issueId/comment',auth, commentIssue);
 
 
 

@@ -6,7 +6,7 @@ import { Project } from '../Models/Project.js';
 class GenslerScraper {
   constructor() {
     this.baseUrl = 'https://www.gensler.com';
-    this.projectsUrl = 'https://www.gensler.com/projects';
+    this.projectsUrl = 'https://www.gensler.com/projects/all';
   }
 
   async initBrowser() {

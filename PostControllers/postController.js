@@ -9,6 +9,7 @@ import {Comment} from "../Models/comment.js"
 import { Libary } from "../Models/libary.js";
 import { User } from "../Models/userModel.js";
 import { Profile } from "../Models/userprofile.js";
+import {Project} from '../Models/Project.js'
 // import io from "../index.js"
 import Notification from "../Models/notification.js"
 import { JobApi } from "../Models/apiJobs.js";
@@ -4014,3 +4015,387 @@ export const getLocationSuggestions = async (req, res) => {
 
 
 
+// Like a Project
+export const likeProject = async (req, res) => {
+  try {
+    const { projectId } = req.params;
+    const userId = req.userId;
+
+    const project = await Project.findById(projectId);
+    if (!project) {
+      return res.status(404).json({ message: 'Project not found' });
+    }
+
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    const userProfile = {
+      userId: user._id,
+      firstName: user.firstName,
+      lastName: user.lastName,
+    };
+
+    // Create notification if project owner is not the liker
+    if (project.userId && project.userId.toString() !== userId) {
+      const notification = new Notification({
+        user: project.userId,
+        type: 'like',
+        project: project._id,
+        message: `${user.firstName} ${user.lastName} liked your project.`,
+      });
+
+      await notification.save();
+
+      // Pusher trigger for real-time updates
+      pusher.trigger('project-channel', 'like-project', {
+        projectId,
+        userId,
+        message: `${user.firstName} ${user.lastName} liked your project.`,
+      });
+    }
+
+    // Check if user already liked the project
+    const existingLikeIndex = project.likedBy.findIndex(
+      (likedUser) => likedUser.userId.toString() === userId
+    );
+
+    if (existingLikeIndex === -1) {
+      // Like the project
+      project.likedBy.push(userProfile);
+      project.likes += 1;
+    } else {
+      // Unlike the project
+      project.likedBy.splice(existingLikeIndex, 1);
+      project.likes -= 1;
+    }
+
+    await project.save();
+
+    res.status(200).json({
+      projectId,
+      likes: project.likes,
+      likedBy: project.likedBy,
+      message: 'Project liked/unliked successfully.',
+    });
+  } catch (error) {
+    console.error('Error liking project:', error);
+    res.status(500).json({ message: 'An error occurred while liking the project.', error: error.message });
+  }
+};
+
+// Comment on a Project
+export const commentOnProject = async (req, res) => {
+  try {
+    const { projectId } = req.params;
+    const { text } = req.body;
+    const userId = req.userId;
+
+    const profile = await Profile.findOne({ userId });
+    if (!profile) {
+      return res.status(404).json({ message: 'Profile not found' });
+    }
+
+    // Detect mentions in comment text
+    const mentionPattern = /@\[(.*?)\]\((.*?)\)/g;
+    const mentionedIds = [];
+    let match;
+
+    while ((match = mentionPattern.exec(text)) !== null) {
+      const mentionedUserId = match[2];
+      mentionedIds.push(mentionedUserId);
+    }
+
+    const mentionedProfiles = await Profile.find({ _id: { $in: mentionedIds } });
+
+    // Create comment
+    const comment = {
+      commentAuthor: profile._id,
+      userId: userId,
+      text: text,
+      firstName: profile.firstName,
+      lastName: profile.lastName,
+      mentions: mentionedIds,
+      added: new Date()
+    };
+
+    const project = await Project.findByIdAndUpdate(
+      projectId,
+      { $push: { comments: comment } },
+      { new: true }
+    ).populate('comments.commentAuthor', 'firstName lastName profilePicture')
+     .populate('comments.mentions', 'firstName lastName profilePicture');
+
+    if (!project) {
+      return res.status(404).json({ message: 'Project not found' });
+    }
+
+    // Send notifications to mentioned users
+    for (const mentionedProfile of mentionedProfiles) {
+      if (mentionedProfile.userId.toString() === project.userId?.toString()) {
+        continue; // Skip if mentioned user is project owner (will get comment notification)
+      }
+
+      const mentionNotification = new Notification({
+        user: mentionedProfile.userId,
+        type: 'mention',
+        project: project._id,
+        message: `${profile.firstName} mentioned you in a comment on a project.`,
+      });
+      
+      await mentionNotification.save();
+
+      pusher.trigger('project-channel', 'new-mention-project', {
+        mentionedUserId: mentionedProfile.userId,
+        projectId,
+        message: `You were mentioned in a comment by ${profile.firstName}.`,
+      });
+    }
+
+    // Send notification to project owner if not the commenter
+    if (project.userId && project.userId.toString() !== userId) {
+      const projectOwnerNotification = new Notification({
+        user: project.userId,
+        type: 'comment',
+        project: project._id,
+        message: `${profile.firstName} commented on your project.`,
+      });
+      await projectOwnerNotification.save();
+
+      pusher.trigger('project-channel', 'new-comment-project', {
+        projectId,
+        userId,
+        message: `User ${profile.firstName} commented on your project.`,
+      });
+    }
+
+    res.status(200).json({ 
+      message: 'Comment added successfully.', 
+      project: project 
+    });
+  } catch (error) {
+    console.error('Error commenting on project:', error);
+    res.status(500).json({ message: 'An error occurred while commenting on the project.' });
+  }
+};
+
+// Like a Comment on Project
+export const likeProjectComment = async (req, res) => {
+  try {
+    const { projectId, commentId } = req.params;
+    const userId = req.userId;
+
+    const project = await Project.findById(projectId);
+    if (!project) {
+      return res.status(404).json({ message: 'Project not found' });
+    }
+
+    const comment = project.comments.id(commentId);
+    if (!comment) {
+      return res.status(404).json({ message: 'Comment not found' });
+    }
+
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    const userProfile = {
+      userId: user._id,
+      firstName: user.firstName,
+      lastName: user.lastName,
+    };
+
+    // Check if user already liked the comment
+    const existingLikeIndex = comment.likedBy.findIndex(
+      (likedUser) => likedUser.userId.toString() === userId
+    );
+
+    if (existingLikeIndex === -1) {
+      // Like the comment
+      comment.likedBy.push(userProfile);
+      comment.likes += 1;
+
+      // Send notification to comment author if not the liker
+      if (comment.userId.toString() !== userId) {
+        const notification = new Notification({
+          user: comment.userId,
+          type: 'like',
+          project: project._id,
+          message: `${user.firstName} ${user.lastName} liked your comment on a project.`,
+        });
+        await notification.save();
+
+        pusher.trigger('project-channel', 'like-comment-project', {
+          projectId,
+          commentId,
+          userId,
+          message: `${user.firstName} liked your comment.`,
+        });
+      }
+    } else {
+      // Unlike the comment
+      comment.likedBy.splice(existingLikeIndex, 1);
+      comment.likes -= 1;
+    }
+
+    await project.save();
+
+    res.status(200).json({
+      projectId,
+      commentId,
+      likes: comment.likes,
+      likedBy: comment.likedBy,
+      message: 'Comment liked/unliked successfully.',
+    });
+  } catch (error) {
+    console.error('Error liking comment:', error);
+    res.status(500).json({ message: 'An error occurred while liking the comment.', error: error.message });
+  }
+};
+
+// Update Comment
+// routes/projectSocialRoutes.js - updateProjectComment function fix
+export const updateProjectComment = async (req, res) => {
+  try {
+    const { projectId, commentId } = req.params;
+    const { newText } = req.body;
+
+    console.log('Update Comment Request:', { projectId, commentId, newText });
+
+    // Validate input
+    if (!newText || newText.trim() === '') {
+      return res.status(400).json({ 
+        success: false,
+        message: "Comment text cannot be empty" 
+      });
+    }
+
+    // Find the project
+    const project = await Project.findById(projectId);
+    if (!project) {
+      return res.status(404).json({ 
+        success: false,
+        message: "Project not found" 
+      });
+    }
+
+    console.log('Project found, comments:', project.comments);
+
+    // Find the specific comment
+    const comment = project.comments.id(commentId);
+    if (!comment) {
+      return res.status(404).json({ 
+        success: false,
+        message: "Comment not found" 
+      });
+    }
+
+    console.log('Comment before update:', comment);
+
+    // Update the comment text
+    comment.text = newText.trim();
+    
+    // Mark the comments array as modified
+    project.markModified('comments');
+
+    // Save the project
+    const updatedProject = await project.save();
+
+    console.log('Comment after update:', updatedProject.comments.id(commentId));
+
+    res.status(200).json({ 
+      success: true,
+      message: "Comment edited successfully", 
+      project: updatedProject 
+    });
+  } catch (error) {
+    console.error('Error editing comment:', error);
+    res.status(500).json({ 
+      success: false,
+      message: 'An error occurred while editing the comment',
+      error: error.message 
+    });
+  }
+};
+
+// Delete Comment
+export const deleteProjectComment = async (req, res) => {
+  try {
+    const { projectId, commentId } = req.params;
+
+    const project = await Project.findByIdAndUpdate(
+      projectId,
+      { $pull: { comments: { _id: commentId } } },
+      { new: true }
+    );
+
+    if (!project) {
+      return res.status(404).json({ message: 'Project not found' });
+    }
+
+    res.status(200).json({ 
+      message: 'Comment deleted successfully.', 
+      project: project 
+    });
+  } catch (error) {
+    console.error('Error deleting comment:', error);
+    res.status(500).json({ message: 'An error occurred while deleting the comment.' });
+  }
+};
+
+// Share a Project
+export const shareProject = async (req, res) => {
+  try {
+    const { projectId } = req.params;
+    const userId = req.userId;
+
+    const project = await Project.findById(projectId);
+    if (!project) {
+      return res.status(404).json({ message: 'Project not found' });
+    }
+
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    // Create notification if project owner is not the sharer
+    if (project.userId && project.userId.toString() !== userId) {
+      const notification = new Notification({
+        user: project.userId,
+        type: 'share',
+        project: project._id,
+        message: `${user.firstName} ${user.lastName} shared your project.`,
+      });
+    
+      await notification.save();
+    
+      pusher.trigger('project-channel', 'share-project', {
+        projectId,
+        userId,
+        message: `${user.firstName} shared your project.`,
+      });
+    }
+
+    // Update project's share count
+    project.shares += 1;
+    const updatedProject = await project.save();
+
+    // Update user's profile to include shared project
+    const profile = await Profile.findOne({ userId: userId });
+    if (profile) {
+      profile.sharedProjects.addToSet(projectId);
+      await profile.save();
+    }
+
+    res.status(200).json({ 
+      message: 'Project shared successfully.', 
+      project: updatedProject 
+    });
+  } catch (error) {
+    console.error('Error sharing project:', error);
+    res.status(500).json({ message: 'An error occurred while sharing the project.' });
+  }
+};
