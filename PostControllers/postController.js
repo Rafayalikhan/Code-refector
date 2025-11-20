@@ -4165,8 +4165,7 @@ export const commentOnProject = async (req, res) => {
       commentAuthor: profile._id,
       userId: userId,
       text: text,
-      firstName: profile.firstName,
-      lastName: profile.lastName,
+      
       mentions: mentionedIds,
       added: new Date()
     };
