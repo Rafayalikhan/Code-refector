@@ -213,7 +213,14 @@ router.get('/projects', async (req, res) => {
       .sort({ lastScraped: -1 })
       .skip(skip)
       .limit(parseInt(limit))
-      .lean();
+      .lean()
+      .populate('author', 'firstName lastName profilePicture') 
+      .populate({
+        path: 'comments.commentAuthor',  // Populate comment authors
+        select: 'firstName lastName profilePicture userId',  // Select necessary fields from Profile
+      }) // Dynamically fetch author details
+      .exec();
+     
 
     const total = await Project.countDocuments(query);
 
