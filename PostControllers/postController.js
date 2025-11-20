@@ -4326,7 +4326,13 @@ export const updateProjectComment = async (req, res) => {
     }
 
     // Find the project
-    const project = await Project.findById(projectId);
+    const project = await Project.findById(projectId) 
+    .populate('author', 'firstName lastName profilePicture') 
+      .populate({
+        path: 'comments.commentAuthor',  // Populate comment authors
+        select: 'firstName lastName profilePicture userId',  // Select necessary fields from Profile
+      }) // Dynamically fetch author details
+      .exec();
     if (!project) {
       return res.status(404).json({ 
         success: false,
