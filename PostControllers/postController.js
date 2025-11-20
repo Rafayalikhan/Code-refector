@@ -4087,138 +4087,45 @@ export const likeProject = async (req, res) => {
 
 // Comment on a Project
 // Backend - commentOnProject route
-export const commentOnProject = async (req, res) => {
-  try {
-    const { projectId } = req.params;
-    const { text } = req.body;
-    const userId = req.userId;
-
-    // Fetch the profile of the commenter
-    const profile = await Profile.findOne({ userId });
-    if (!profile) {
-      return res.status(404).json({ message: 'Profile not found' });
-    }
-
-    // Create comment - DON'T store firstName and lastName directly
-    const comment = {
-      commentAuthor: profile._id, // Only store reference
-      userId: userId,
-      text: text,
-      // Remove these direct fields to rely on populated data
-      // firstName: profile.firstName,
-      // lastName: profile.lastName,
-      mentions: mentionedIds,
-      added: new Date()
-    };
-
-    // Add comment to project
-    const project = await Project.findByIdAndUpdate(
-      projectId,
-      { $push: { comments: comment } },
-      { new: true }
-    )
-    .populate({
-      path: 'comments.commentAuthor',
-      select: 'firstName lastName profilePicture userId',
-      model: 'Profile'
-    })
-    .populate('comments.mentions', 'firstName lastName profilePicture');
-
-    if (!project) {
-      return res.status(404).json({ message: 'Project not found' });
-    }
-
-    res.status(200).json({ 
-      message: 'Comment added successfully.', 
-      project: project 
-    });
-  } catch (error) {
-    console.error('Error commenting on project:', error);
-    res.status(500).json({ message: 'An error occurred while commenting on the project.' });
-  }
-};
 // export const commentOnProject = async (req, res) => {
 //   try {
 //     const { projectId } = req.params;
 //     const { text } = req.body;
 //     const userId = req.userId;
 
+//     // Fetch the profile of the commenter
 //     const profile = await Profile.findOne({ userId });
 //     if (!profile) {
 //       return res.status(404).json({ message: 'Profile not found' });
 //     }
 
-//     // Detect mentions in comment text
-//     const mentionPattern = /@\[(.*?)\]\((.*?)\)/g;
-//     const mentionedIds = [];
-//     let match;
-
-//     while ((match = mentionPattern.exec(text)) !== null) {
-//       const mentionedUserId = match[2];
-//       mentionedIds.push(mentionedUserId);
-//     }
-
-//     const mentionedProfiles = await Profile.find({ _id: { $in: mentionedIds } });
-
-//     // Create comment
+//     // Create comment - DON'T store firstName and lastName directly
 //     const comment = {
-//       commentAuthor: profile._id,
+//       commentAuthor: profile._id, // Only store reference
 //       userId: userId,
 //       text: text,
-//       firstName: profile.firstName,
-//       lastName: profile.lastName,
+//       // Remove these direct fields to rely on populated data
+//       // firstName: profile.firstName,
+//       // lastName: profile.lastName,
 //       mentions: mentionedIds,
 //       added: new Date()
 //     };
 
+//     // Add comment to project
 //     const project = await Project.findByIdAndUpdate(
 //       projectId,
 //       { $push: { comments: comment } },
 //       { new: true }
-//     ).populate('comments.commentAuthor', 'firstName lastName profilePicture')
-//      .populate('comments.mentions', 'firstName lastName profilePicture');
+//     )
+//     .populate({
+//       path: 'comments.commentAuthor',
+//       select: 'firstName lastName profilePicture userId',
+//       model: 'Profile'
+//     })
+//     .populate('comments.mentions', 'firstName lastName profilePicture');
 
 //     if (!project) {
 //       return res.status(404).json({ message: 'Project not found' });
-//     }
-
-//     // Send notifications to mentioned users
-//     for (const mentionedProfile of mentionedProfiles) {
-//       if (mentionedProfile.userId.toString() === project.userId?.toString()) {
-//         continue; // Skip if mentioned user is project owner (will get comment notification)
-//       }
-
-//       const mentionNotification = new Notification({
-//         user: mentionedProfile.userId,
-//         type: 'mention',
-//         project: project._id,
-//         message: `${profile.firstName} mentioned you in a comment on a project.`,
-//       });
-      
-//       await mentionNotification.save();
-
-//       pusher.trigger('project-channel', 'new-mention-project', {
-//         mentionedUserId: mentionedProfile.userId,
-//         projectId,
-//         message: `You were mentioned in a comment by ${profile.firstName}.`,
-//       });
-//     }
-
-//     // Send notification to project owner if not the commenter
-//     if (project.userId && project.userId.toString() !== userId) {
-//       const projectOwnerNotification = new Notification({
-//         user: project.userId,
-//         type: 'comment',
-//         project: project._id,
-//         message: `${profile.firstName} commented on your project.`,
-//       });
-//       await projectOwnerNotification.save();
-
-//       pusher.trigger('project-channel', 'new-comment-project', {
-//         projectId,
-//         userId,
-//         message: `User ${profile.firstName} commented on your project.`,
-//       });
 //     }
 
 //     res.status(200).json({ 
@@ -4230,6 +4137,102 @@ export const commentOnProject = async (req, res) => {
 //     res.status(500).json({ message: 'An error occurred while commenting on the project.' });
 //   }
 // };
+export const commentOnProject = async (req, res) => {
+  try {
+    const { projectId } = req.params;
+    const { text } = req.body;
+    const userId = req.userId;
+
+    const profile = await Profile.findOne({ userId });
+    if (!profile) {
+      return res.status(404).json({ message: 'Profile not found' });
+    }
+
+    // Detect mentions in comment text
+    const mentionPattern = /@\[(.*?)\]\((.*?)\)/g;
+    const mentionedIds = [];
+    let match;
+
+    while ((match = mentionPattern.exec(text)) !== null) {
+      const mentionedUserId = match[2];
+      mentionedIds.push(mentionedUserId);
+    }
+
+    const mentionedProfiles = await Profile.find({ _id: { $in: mentionedIds } });
+
+    // Create comment
+    const comment = {
+      commentAuthor: profile._id,
+      userId: userId,
+      text: text,
+      firstName: profile.firstName,
+      lastName: profile.lastName,
+      mentions: mentionedIds,
+      added: new Date()
+    };
+
+    const project = await Project.findByIdAndUpdate(
+      projectId,
+      { $push: { comments: comment } },
+      { new: true }
+    )    .populate({
+      path: 'comments.commentAuthor',
+      select: 'firstName lastName profilePicture userId',
+      model: 'Profile'
+    })
+    .populate('comments.mentions', 'firstName lastName profilePicture');
+    if (!project) {
+      return res.status(404).json({ message: 'Project not found' });
+    }
+
+    // Send notifications to mentioned users
+    for (const mentionedProfile of mentionedProfiles) {
+      if (mentionedProfile.userId.toString() === project.userId?.toString()) {
+        continue; // Skip if mentioned user is project owner (will get comment notification)
+      }
+
+      const mentionNotification = new Notification({
+        user: mentionedProfile.userId,
+        type: 'mention',
+        project: project._id,
+        message: `${profile.firstName} mentioned you in a comment on a project.`,
+      });
+      
+      await mentionNotification.save();
+
+      pusher.trigger('project-channel', 'new-mention-project', {
+        mentionedUserId: mentionedProfile.userId,
+        projectId,
+        message: `You were mentioned in a comment by ${profile.firstName}.`,
+      });
+    }
+
+    // Send notification to project owner if not the commenter
+    if (project.userId && project.userId.toString() !== userId) {
+      const projectOwnerNotification = new Notification({
+        user: project.userId,
+        type: 'comment',
+        project: project._id,
+        message: `${profile.firstName} commented on your project.`,
+      });
+      await projectOwnerNotification.save();
+
+      pusher.trigger('project-channel', 'new-comment-project', {
+        projectId,
+        userId,
+        message: `User ${profile.firstName} commented on your project.`,
+      });
+    }
+
+    res.status(200).json({ 
+      message: 'Comment added successfully.', 
+      project: project 
+    });
+  } catch (error) {
+    console.error('Error commenting on project:', error);
+    res.status(500).json({ message: 'An error occurred while commenting on the project.' });
+  }
+};
 
 // Like a Comment on Project
 export const likeProjectComment = async (req, res) => {
