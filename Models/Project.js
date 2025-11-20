@@ -1,7 +1,7 @@
 
 // models/Project.js
 import mongoose from 'mongoose';
-
+// models/Project.js - Updated CommentSchema
 const CommentSchema = new mongoose.Schema({
   commentAuthor: {
     type: mongoose.Schema.Types.ObjectId,
@@ -12,8 +12,9 @@ const CommentSchema = new mongoose.Schema({
     ref: "User",
   },
   text: String,
-  firstName: String,
-  lastName: String,
+  // REMOVE these direct fields - rely on populated data only
+  // firstName: String,
+  // lastName: String,
   likes: { type: Number, default: 0 },
   likedBy: [
     {
@@ -30,6 +31,35 @@ const CommentSchema = new mongoose.Schema({
   ],
   added: { type: Date, default: Date.now }
 });
+
+// const CommentSchema = new mongoose.Schema({
+//   commentAuthor: {
+//     type: mongoose.Schema.Types.ObjectId,
+//     ref: "Profile",
+//   },
+//   userId: {
+//     type: mongoose.Schema.Types.ObjectId,
+//     ref: "User",
+//   },
+//   text: String,
+//   firstName: String,
+//   lastName: String,
+//   likes: { type: Number, default: 0 },
+//   likedBy: [
+//     {
+//       userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+//       firstName: String,
+//       lastName: String,
+//     },
+//   ],
+//   mentions: [
+//     {
+//       type: mongoose.Schema.Types.ObjectId,
+//       ref: "Profile",
+//     },
+//   ],
+//   added: { type: Date, default: Date.now }
+// });
 
 const projectSchema = new mongoose.Schema({
   title: {
