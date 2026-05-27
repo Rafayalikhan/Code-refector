@@ -10,7 +10,7 @@ import { Feedback } from "../Models/feedback.js";
 import axios from 'axios';
 import { Resend } from 'resend';
 import { isValidEmail } from '../utils/emailValidator.js';
-
+import redisClient from '../config/redis.js';
 
 
 
@@ -307,41 +307,232 @@ export const logOut = async(req,res)=>{
 
   
  // Sign In Function Start //
+ export const SignIn = async (req, res, next) => {
+  try {
+    const { email, password } = req.body;
+    console.log('🔍 SignIn called:', email);
 
-export const SignIn = async(req, res, next)=>{
+    if (!email || !password) {
+      return res.status(400).json({ message: "Email and password required" });
+    }
 
-  const {email,password} = req.body;
-  
-  // checking if user is not exist//
-  
-  const existUser = await User.findOne({email:email,});
-  
-  if(!existUser){
-      return res.status(404).json({message:"user not found"});
+    const normalizedEmail = email.toLowerCase();
+    const tokenCacheKey = `token:${normalizedEmail}`;
+    const userCacheKey = `user:${normalizedEmail}`;
 
+    // Step 1: Pehle HAMESHA password verify karo MongoDB se
+    const existUser = await User.findOne(
+      { email: normalizedEmail },
+      'email password _id firstName lastName role'
+    ).lean();
+
+    if (!existUser) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    // Step 2: Password verify — cache se pehle yeh karo
+    const isMatch = await bcrypt.compare(password, existUser.password);
+    if (!isMatch) {
+      return res.status(401).json({ message: "Invalid credentials" });
+    }
+
+    // Step 3: Password sahi hai — ab cache check karo token ke liye
+    const cachedToken = await redisClient.get(tokenCacheKey);
+    const cachedUser = await redisClient.get(userCacheKey);
+
+    if (cachedToken && cachedUser) {
+      console.log('✅ Full Cache HIT — token ready!');
+      return res.status(200).json({
+        success: true,
+        existUser: JSON.parse(cachedUser),
+        token: cachedToken
+      });
+    }
+
+    // Step 4: Token banao aur cache karo
+    console.log('❌ Cache MISS — token bana raha hon');
+    const token = jwt.sign(
+      { email: existUser.email, id: existUser._id },
+      process.env.JWT_SECRET || 'SECRET',
+      { expiresIn: '7d' }
+    );
+
+    const { password: _, ...userWithoutPassword } = existUser;
+
+    await Promise.all([
+      redisClient.setEx(tokenCacheKey, 3600, token),
+      redisClient.setEx(userCacheKey, 3600, JSON.stringify(userWithoutPassword))
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      existUser: userWithoutPassword,
+      token
+    });
+
+  } catch (err) {
+    next(err);
   }
+};
+// export const SignIn = async (req, res, next) => {
+//   try {
+//     const { email, password } = req.body;
+// console.log('🔍 SignIn called:', email); 
+//     if (!email || !password) {
+//       return res.status(400).json({ message: "Email and password required" });
+//     }
 
-  // compare hashedPassword//
+//     const normalizedEmail = email.toLowerCase();
+//     const tokenCacheKey = `token:${normalizedEmail}`;
+//     const userCacheKey = `user:${normalizedEmail}`;
 
-  const matchePassword = await bcrypt.compare(password,existUser.password);
+//     // Step 1: Token cache mein hai? — seedha return karo, DB/bcrypt skip!
+//     const cachedToken = await redisClient.get(tokenCacheKey);
+//     const cachedUser = await redisClient.get(userCacheKey);
 
-   if(!matchePassword){
+//     if (cachedToken && cachedUser) {
+//       console.log('✅ Full Cache HIT — bcrypt + MongoDB dono skip!');
+//       return res.status(200).json({
+//         success: true,
+//         existUser: JSON.parse(cachedUser),
+//         token: cachedToken  // ✅ Seedha string, JSON.stringify nahi
+//       });
+//     }
 
-    return res.status(404).json({message:"invalid credentails"});
-   }   
+//     // Step 2: Cache miss — MongoDB se lo
+//     console.log('❌ Cache MISS — MongoDB + bcrypt chal raha hai');
+//     const existUser = await User.findOne(
+//       { email: normalizedEmail },
+//       'email password _id firstName lastName role'
+//     ).lean();
 
-// genetaring token//
+//     if (!existUser) {
+//       return res.status(404).json({ message: "User not found" });
+//     }
 
- const token = jwt.sign({email:existUser.email, id:existUser._id},SECRET_KEY);
+//     // Step 3: bcrypt — sirf pehli baar
+//     const isMatch = await bcrypt.compare(password, existUser.password);
+//     if (!isMatch) {
+//       return res.status(401).json({ message: "Invalid credentials" });
+//     }
 
- res.status(200).json({
-  success: true,
-  existUser,
-  token,
-});
+//     // Step 4: Token banao
+//     const token = jwt.sign(
+//       { email: existUser.email, id: existUser._id },
+//       process.env.JWT_SECRET || 'SECRET',
+//       { expiresIn: '7d' }
+//     );
+
+//     // Step 5: Cache mein save karo — password exclude!
+//     const { password: _, ...userWithoutPassword } = existUser;
+
+//     await Promise.all([
+//       redisClient.setEx(tokenCacheKey, 3600, token),           // ✅ Token string
+//       redisClient.setEx(userCacheKey, 3600, JSON.stringify(userWithoutPassword)) // ✅ User without password
+//     ]);
+
+//     return res.status(200).json({
+//       success: true,
+//       existUser: userWithoutPassword,
+//       token
+//     });
+
+//   } catch (err) {
+//     next(err);
+//   }
+// };
+//  export const SignIn = async(req, res, next) => {
+//     const {email, password} = req.body;
+
+//     // 👇 Pehle Redis mein dekho
+//     const cachedUser = await redisClient.get(`user:${email}`);
+    
+//     if(cachedUser) {
+//        console.log('✅ Redis Cache HIT — MongoDB skip!');  // 👈
+//         const userData = JSON.parse(cachedUser);
+//         const matchePassword = await bcrypt.compare(password, userData.password);
+        
+//         if(!matchePassword) {
+//             return res.status(404).json({message: "invalid credentials"});
+//         }
+        
+//         const token = jwt.sign(
+//             {email: userData.email, id: userData._id}, 
+//             SECRET_KEY,
+//             {expiresIn: '7d'}
+//         );
+        
+//         return res.status(200).json({ success: true, existUser: userData, token });
+//     }
+//     else{
+//     console.log('❌ Redis Cache MISS — MongoDB se la raha hon');  // 👈
+// }
+
+//     // 👇 Redis mein nahi tha toh MongoDB se lo
+//     const existUser = await User.findOne(
+//         {email: email.toLowerCase()},
+//         'email password _id firstName lastName role'  // sirf zaroori fields
+//     );
+
+//     if(!existUser) {
+//         return res.status(404).json({message: "user not found"});
+//     }
+
+//     const matchePassword = await bcrypt.compare(password, existUser.password);
+//     if(!matchePassword) {
+//         return res.status(404).json({message: "invalid credentials"});
+//     }
+
+//     // 👇 Redis mein save karo 1 ghante ke liye
+//     await redisClient.setEx(
+//         `user:${email}`, 
+//         3600,  // 1 hour
+//         JSON.stringify(existUser)
+//     );
+
+//     const token = jwt.sign(
+//         {email: existUser.email, id: existUser._id},
+//         SECRET_KEY,
+//         {expiresIn: '7d'}
+//     );
+
+//     res.status(200).json({ success: true, existUser, token });
+// }
+
+// export const SignIn = async(req, res, next)=>{
+
+//   const {email,password} = req.body;
+  
+//   // checking if user is not exist//
+  
+//   const existUser = await User.findOne({email:email,});
+  
+//   if(!existUser){
+//       return res.status(404).json({message:"user not found"});
+
+//   }
+
+//   // compare hashedPassword//
+
+//   const matchePassword = await bcrypt.compare(password,existUser.password);
+
+//    if(!matchePassword){
+
+//     return res.status(404).json({message:"invalid credentails"});
+//    }   
+
+// // genetaring token//
+
+//  const token = jwt.sign({email:existUser.email, id:existUser._id},SECRET_KEY);
+
+//  res.status(200).json({
+//   success: true,
+//   existUser,
+//   token,
+// });
 
 
-}
+// }
 
 // Sign In Function End //
 

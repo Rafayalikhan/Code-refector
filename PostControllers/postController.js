@@ -499,6 +499,12 @@ export const commentJob = async (req, res) => {
     const { text } = req.body;
     const userId = req.userId; // Get the logged-in user's ID
 
+   const jobExists = await Job.findById(jobId);
+    if (!jobExists) {
+      return res.status(404).json({ message: 'job not found' });
+    }
+
+
     // Fetch the profile of the commenter
     const profile = await Profile.findOne({ userId });
     if (!profile) {
@@ -1517,455 +1523,6 @@ export const fetchSharedArticles = async (req, res) => {
 
 
 
-export const likeCommentIssue = async (req,res)=>{
-
-
-  try {
-    const { issueId, commentId } = req.params;
-    const userId = req.userId; // Assuming user ID is available from the authenticated request
-
-    // Fetch the article
-    const issue = await Issue.findById(issueId);
-    if (!issue) {
-      return res.status(404).json({ message: 'Issue not found' });
-    }
-
-    // Fetch the comment
-    const comment = issue.comments.id(commentId);
-    if (!comment) {
-      return res.status(404).json({ message: 'Comment not found' });
-    }
-
-    // Fetch the user profile details
-    const user = await User.findById(userId);
-    if (!user) {
-      return res.status(404).json({ message: 'User not found' });
-    }
-
-    const userProfile = {
-      userId: user._id,
-      firstName: user.firstName,
-      lastName: user.lastName,
-    };
-
-
-// Create a new notification
-if (comment.userId.toString() !== userId) {
-  // Create notification only if the article is not liked by its owner
-  const notification = new Notification({
-    user: comment.userId,
-    type: 'like',
-    issue: issue._id,
-    message: `${user.firstName} ${user.lastName} liked your comment.`,
-  });
-
-  await notification.save();
-
-  // Emit socket event to the article owner
-  pusher.trigger('issue-channel', 'like-issue-comment', {
-    issueId,
-    userId,
-    message: `${user.firstName} ${user.lastName} liked yoursSSSSsss comment.`,
-  });
-
-  // io.to(issue.userId.toString()).emit('notification', notification,{ issueId, userId });
-}
-
-
-
-
-
-    // Check if user already liked the comment
-    const likedIndex = comment.likedBy.findIndex(
-      (likedUser) => likedUser.userId.toString() === userId
-    );
-
-    if (likedIndex === -1) {
-      // If user hasn't liked the comment yet, like it
-      comment.likedBy.push(userProfile);
-      comment.likes += 1;
-    } else {
-      // If user has already liked the comment, unlike it
-      comment.likedBy.splice(likedIndex, 1);
-      comment.likes -= 1;
-    }
-
-    await issue.save();
-
-    res.json({
-      issueId,
-      commentId,
-      likes: comment.likes,
-      likedBy: comment.likedBy,
-    });
-  } catch (error) {
-    console.error(error); // Add logging for debugging
-    res.status(500).json({ message: 'Internal Server Error', error: error.message });
-  }
-
-
-}
-
-
-
-
-
-
-
-
-
-
-// Like an Issue
-export const likeIssue = async (req, res) => {
-
-  try {
-    const { issueId } = req.params;
-    const userId = req.userId; // Assuming user ID is available from the authenticated request
-
-    // Fetch the article
-    const issue = await Issue.findById(issueId);
-    if (!issue) {
-      return res.status(404).json({ message: 'Issue not found' });
-    }
-
-    console.log('adhashd')
-    // Fetch the user profile details
-    const user = await User.findById(userId);
-    if (!user) {
-      return res.status(404).json({ message: 'User not found' });
-    }
-
-    const userProfile = {
-      userId: user._id,
-      firstName: user.firstName,
-      lastName: user.lastName,
-    };
-
-
- // Create a new notification
- if (issue.userId.toString() !== userId) {
-  // Create notification only if the article is not liked by its owner
-  const notification = new Notification({
-    user: issue.userId,
-    type: 'like',
-    issue: issue._id,
-    message: `${user.firstName} ${user.lastName} liked your Issue.`,
-  });
-
-  await notification.save();
-
-  // Emit socket event to the article owner
-  pusher.trigger('issue-channel', 'like-issue', {
-    issueId,
-    userId,
-    message: `${user.firstName} ${user.lastName} liked yoursSSSSsss issue.`,
-  });
-
-  // io.to(issue.userId.toString()).emit('notification', notification,{ issueId, userId });
-}
-
-    // Check if the user has already liked the article
-    const existingLikeIndex = issue.likedBy.findIndex(
-      (likedUser) => likedUser.userId.toString() === userId
-    );
-
-    if (existingLikeIndex === -1) {
-      // If user hasn't liked the article yet, like it
-      issue.likedBy.push(userProfile);
-      issue.likes += 1;
-           // Emit a socket event that the article was liked
-          //  io.emit('like_article', { articleId, userId });
-           console.log(issue)
-    } else {
-      // If user has already liked the article, unlike it
-      issue.likedBy.splice(existingLikeIndex, 1);
-      issue.likes -= 1;
-      // Emit a socket event that the article was unliked
-      // io.emit('article_unliked', { articleId, userId });
-    }
-
-    await issue.save();
-
-    // Emit a socket event to notify clients about the updated like count
-    // emitLikeNotification(articleId, article.likes);
-
-    res.status(200).json({
-      issueId,
-      likes: issue.likes,
-      likedBy: issue.likedBy,
-      message: 'Issue liked/unliked successfully.',
-    });
-  } catch (error) {
-    console.error('Error liking issue:', error);
-    res.status(500).json({ message: 'An error occurred while liking the article.', error: error.message });
-  }
- 
-};
-
-
-
-
-
-
-
-// Comment on an  Issue
-
-
-
-
-export const commentIssue = async (req, res) => {
-  try {
-    const { issueId } = req.params;
-    const { text } = req.body;
-    const userId = req.userId; // Get the logged-in user's ID
-
-    // Fetch the profile of the commenter
-    const profile = await Profile.findOne({ userId });
-    if (!profile) {
-      return res.status(404).json({ message: 'Profile not found' });
-    }
-
-    // Detect mentions in the comment text (pattern `@[displayName](userId)`)
-    const mentionPattern = /@\[(.*?)\]\((.*?)\)/g;
-    const mentionedIds = [];
-    let match;
-
-    // Extract and log each mention ID from text
-    while ((match = mentionPattern.exec(text)) !== null) {
-      const mentionedUserId = match[2]; // Extract userId directly
-      mentionedIds.push(mentionedUserId);
-    }
-
-    // Fetch profiles for all mentioned IDs to validate and store
-    const mentionedProfiles = await Profile.find({ _id: { $in: mentionedIds } });
-    
-    if (!mentionedProfiles.length) {
-      console.log("No valid profiles found for mentions");
-    }
-
-    // Create and save the comment with the author and mention references
-    const comment = new Comment({
-      commentAuthor: profile._id,
-      issue: issueId,
-      userId: userId,
-      text: text,
-      mentions: mentionedIds,  // Store the mentioned profiles directly
-    });
-
-    await comment.save();
-
-    // Add the comment to the article's comments array
-    const issue = await Issue.findByIdAndUpdate(
-      issueId,
-      { $push: { comments: comment } }, // Push the comment into the comments array
-      { new: true } // Return the updated article
-    )
-      .populate({
-        path: 'comments.commentAuthor',
-        select: 'firstName lastName profilePicture userId',
-      })
-      .populate({
-        path: 'comments.mentions',
-        select: 'firstName lastName profilePicture',
-      });
-
-    // Flag to track if the article owner was mentioned
-    let articleOwnerMentioned = false;
-
-    // Send notifications to mentioned users
-    for (const mentionedProfile of mentionedProfiles) {
-      if (mentionedProfile.userId.toString() === issue.userId.toString()) {
-        articleOwnerMentioned = true; // Mark that the article owner was mentioned
-      }
-
-      const mentionNotification = new Notification({
-        user: mentionedProfile.userId,  // The mentioned user's ID from Profile
-        type: 'mention',
-        issue: issue._id,
-        message: `${profile.firstName} mentioned you in a comment.`,
-      });
-      
-      await mentionNotification.save();
-
-      // Use Pusher to notify the mentioned user
-      pusher.trigger('issue-channel', 'new-mention', {
-        mentionedUserId: mentionedProfile.userId,
-        issueId,
-        message: `You were mentioned in a comment by ${profile.firstName}.`,
-      });
-    }
-
-    // If the article owner wasn't mentioned, send a separate comment notification
-    if (!articleOwnerMentioned && issue.userId.toString() !== userId) {
-      const articleOwnerNotification = new Notification({
-        user: issue.userId,  // The article owner
-        type: 'comment',
-        issue: issue._id,
-        message: `${profile.firstName} commented on your issue.`,
-      });
-      await articleOwnerNotification.save();
-
-      // Notify the article owner
-      pusher.trigger('issue-channel', 'new-comment', {
-        issueId,
-        userId,
-        message: `User ${profile.firstName} commented on your issue.`,
-      });
-    }
-
-    res.status(200).json({ message: 'Comment added successfully.', issue });
-  } catch (error) {
-    console.error('Error commenting on article:', error);
-    res.status(500).json({ message: 'An error occurred while commenting on the article.' });
-  }
-};
-
-
-
-
-
-
-
-export const updateCommentIssue = async (req, res) => {
-  try {
-    const { issueId, commentId } = req.params;
-    const { newText } = req.body;
-
-    // Find the article and the comment to edit
-    const issue = await Issue.findById(issueId);
-    if (!issue) {
-      return res.status(404).json({ message: "issue not found" });
-    }
-
-    const comment = issue.comments.id(commentId);
-    if (!comment) {
-      return res.status(404).json({ message: "Comment not found" });
-    }
-
-    // Update the comment text
-    comment.text = newText;
-
-    // Save the updated article
-    const updatedIssue = await issue.save();
-
-    res.status(200).json({ message: "Comment edited successfully", updatedIssue });
-  } catch (error) {
-    console.error('Error editing comment:', error);
-    res.status(500).json({ message: 'An error occurred while editing the comment' });
-  }
-};
-
-
-
-
-
-export const deleteCommentIssue = async (req, res) => {
-  try {
-    const { issueId, commentId } = req.params;
-
-    // Find the article and remove the comment from the comments array
-    const issue = await Issue.findByIdAndUpdate(
-      issueId,
-      { $pull: { comments: { _id: commentId } } },
-      { new: true }
-    );
-
-    res.status(200).json({ message: 'Comment deleted successfully.', issue });
-  } catch (error) {
-    console.error('Error deleting comment:', error);
-    res.status(500).json({ message: 'An error occurred while deleting the comment.' });
-  }
-};
-
-
-
-
-
-export const deleteSharedIssue = async (req, res) => {
-  try {
-    const { userId, issueId } = req.params;
-
-    // Find the user's profile
-    const profile = await Profile.findOne({ userId });
-    if (!profile) {
-      return res.status(404).json({ message: 'User profile not found' });
-    }
-
-    // Remove the article reference from the sharedArticles array
-    profile.sharedIssues.pull(issueId);
-    await profile.save();
-
-    res.status(200).json({ message: 'Shared issue removed successfully.' });
-  } catch (error) {
-    console.error('Error deleting shared article:', error);
-    res.status(500).json({ message: 'An error occurred while deleting the shared article.' });
-  }
-};
-
-
-
-
-
-// Share an Issue
-export const shareIssue = async (req, res) => {
-  try {
-    const { issueId } = req.params;
-    const userId = req.userId; // Assuming you get the userId from the authenticated user
-
-    // Check if the article exists
-    const issue = await Issue.findById(issueId);
-    if (!issue) {
-      return res.status(404).json({ message: 'issue not found' });
-    }
-
-    const user = await User.findById(userId);
-    if (!user) {
-      return res.status(404).json({ message: 'User not found' });
-    }
-    // Create a new share record (assuming you have a Share schema)
-    const share = new Share({ user: userId, issue: issueId });
-    await share.save();
-
-    if (issue.userId.toString() !== userId) {
-      // Create notification only if the article is not liked by its owner
-      const notification = new Notification({
-        user: issue.userId,
-        type: 'share',
-        issue: issue._id,
-        message: `${user.firstName} ${user.lastName} shared your issue.`,
-      });
-    
-      await notification.save();
-    
-      // Emit socket event to the article owner
-      // io.to(issue.userId.toString()).emit('notification', notification,{ issueId, userId });
-      pusher.trigger('issue-channel', 'share-issue', {
-        issueId,
-        userId,
-        message: `User ${userId} shared issue ${issueId}.`,
-      });
-    
-    }
-
-    // Update the article's share count
-    const updatedIssue = await Issue.findByIdAndUpdate(issueId, { $inc: { shares: 1 } }, { new: true });
-
-    // Check if the user's profile exists
-    const profile = await Profile.findOne({ userId: userId }); // Use userId field correctly
-    if (!profile) {
-      return res.status(404).json({ message: 'User profile not found' });
-    }
-
-    // Update the user's profile to include the shared article
-    profile.sharedIssues.addToSet(issueId); // Add articleId to sharedArticles array
-    const updatedProfile = await profile.save();
-
-    res.status(200).json({ message: 'Issue shared successfully.', sharedIssue: updatedIssue, updatedProfile });
-  } catch (error) {
-    console.error('Error sharing article:', error);
-    res.status(500).json({ message: 'An error occurred while sharing the article.' });
-  }
-};
 
 
 
@@ -2052,6 +1609,11 @@ export const commentLearn = async (req, res) => {
     const { learnId } = req.params;
     const { text } = req.body;
     const userId = req.userId; // Get the logged-in user's ID
+
+     const learnExists = await UserLearn.findById(learnId);
+    if (!learnExists) {
+      return res.status(404).json({ message: 'Learn not found' });
+    }
 
     // Fetch the profile of the commenter
     const profile = await Profile.findOne({ userId });
@@ -2934,6 +2496,458 @@ export const deleteIssue = async (req, res) => {
     message: "succsessfully deleted",
   });
 };
+
+
+
+
+
+export const likeCommentIssue = async (req,res)=>{
+
+
+  try {
+    const { issueId, commentId } = req.params;
+    const userId = req.userId; // Assuming user ID is available from the authenticated request
+
+    // Fetch the article
+    const issue = await Issue.findById(issueId);
+    if (!issue) {
+      return res.status(404).json({ message: 'Issue not found' });
+    }
+
+    // Fetch the comment
+    const comment = issue.comments.id(commentId);
+    if (!comment) {
+      return res.status(404).json({ message: 'Comment not found' });
+    }
+
+    // Fetch the user profile details
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    const userProfile = {
+      userId: user._id,
+      firstName: user.firstName,
+      lastName: user.lastName,
+    };
+
+
+// Create a new notification
+if (comment.userId.toString() !== userId) {
+  // Create notification only if the article is not liked by its owner
+  const notification = new Notification({
+    user: comment.userId,
+    type: 'like',
+    issue: issue._id,
+    message: `${user.firstName} ${user.lastName} liked your comment.`,
+  });
+
+  await notification.save();
+
+  // Emit socket event to the article owner
+  pusher.trigger('issue-channel', 'like-issue-comment', {
+    issueId,
+    userId,
+    message: `${user.firstName} ${user.lastName} liked yoursSSSSsss comment.`,
+  });
+
+  // io.to(issue.userId.toString()).emit('notification', notification,{ issueId, userId });
+}
+
+
+
+
+
+    // Check if user already liked the comment
+    const likedIndex = comment.likedBy.findIndex(
+      (likedUser) => likedUser.userId.toString() === userId
+    );
+
+    if (likedIndex === -1) {
+      // If user hasn't liked the comment yet, like it
+      comment.likedBy.push(userProfile);
+      comment.likes += 1;
+    } else {
+      // If user has already liked the comment, unlike it
+      comment.likedBy.splice(likedIndex, 1);
+      comment.likes -= 1;
+    }
+
+    await issue.save();
+
+    res.json({
+      issueId,
+      commentId,
+      likes: comment.likes,
+      likedBy: comment.likedBy,
+    });
+  } catch (error) {
+    console.error(error); // Add logging for debugging
+    res.status(500).json({ message: 'Internal Server Error', error: error.message });
+  }
+
+
+}
+
+
+
+
+
+
+
+
+
+
+// Like an Issue
+export const likeIssue = async (req, res) => {
+
+  try {
+    const { issueId } = req.params;
+    const userId = req.userId; // Assuming user ID is available from the authenticated request
+
+    // Fetch the article
+    const issue = await Issue.findById(issueId);
+    if (!issue) {
+      return res.status(404).json({ message: 'Issue not found' });
+    }
+
+    console.log('adhashd')
+    // Fetch the user profile details
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    const userProfile = {
+      userId: user._id,
+      firstName: user.firstName,
+      lastName: user.lastName,
+    };
+
+
+ // Create a new notification
+ if (issue.userId.toString() !== userId) {
+  // Create notification only if the article is not liked by its owner
+  const notification = new Notification({
+    user: issue.userId,
+    type: 'like',
+    issue: issue._id,
+    message: `${user.firstName} ${user.lastName} liked your Issue.`,
+  });
+
+  await notification.save();
+
+  // Emit socket event to the article owner
+  pusher.trigger('issue-channel', 'like-issue', {
+    issueId,
+    userId,
+    message: `${user.firstName} ${user.lastName} liked yoursSSSSsss issue.`,
+  });
+
+  // io.to(issue.userId.toString()).emit('notification', notification,{ issueId, userId });
+}
+
+    // Check if the user has already liked the article
+    const existingLikeIndex = issue.likedBy.findIndex(
+      (likedUser) => likedUser.userId.toString() === userId
+    );
+
+    if (existingLikeIndex === -1) {
+      // If user hasn't liked the article yet, like it
+      issue.likedBy.push(userProfile);
+      issue.likes += 1;
+           // Emit a socket event that the article was liked
+          //  io.emit('like_article', { articleId, userId });
+           console.log(issue)
+    } else {
+      // If user has already liked the article, unlike it
+      issue.likedBy.splice(existingLikeIndex, 1);
+      issue.likes -= 1;
+      // Emit a socket event that the article was unliked
+      // io.emit('article_unliked', { articleId, userId });
+    }
+
+    await issue.save();
+
+    // Emit a socket event to notify clients about the updated like count
+    // emitLikeNotification(articleId, article.likes);
+
+    res.status(200).json({
+      issueId,
+      likes: issue.likes,
+      likedBy: issue.likedBy,
+      message: 'Issue liked/unliked successfully.',
+    });
+  } catch (error) {
+    console.error('Error liking issue:', error);
+    res.status(500).json({ message: 'An error occurred while liking the article.', error: error.message });
+  }
+ 
+};
+
+
+
+
+
+
+
+// Comment on an  Issue
+
+
+export const commentIssue = async (req, res) => {
+  try {
+    const { issueId } = req.params;
+    const { text } = req.body;
+    const userId = req.userId;
+
+    // 👇 Pehle issue exist karta hai check karo
+    const issueExists = await Issue.findById(issueId);
+    if (!issueExists) {
+      return res.status(404).json({ message: 'Issue not found' });
+    }
+
+    // Fetch the profile of the commenter
+    const profile = await Profile.findOne({ userId });
+    if (!profile) {
+      return res.status(404).json({ message: 'Profile not found' });
+    }
+
+    // Detect mentions
+    const mentionPattern = /@\[(.*?)\]\((.*?)\)/g;
+    const mentionedIds = [];
+    let match;
+
+    while ((match = mentionPattern.exec(text)) !== null) {
+      const mentionedUserId = match[2];
+      mentionedIds.push(mentionedUserId);
+    }
+
+    const mentionedProfiles = await Profile.find({ _id: { $in: mentionedIds } });
+    
+    if (!mentionedProfiles.length) {
+      console.log("No valid profiles found for mentions");
+    }
+
+    const comment = new Comment({
+      commentAuthor: profile._id,
+      issue: issueId,
+      userId: userId,
+      text: text,
+      mentions: mentionedIds,
+    });
+
+    await comment.save();
+
+    const issue = await Issue.findByIdAndUpdate(
+      issueId,
+      { $push: { comments: comment } },
+      { new: true }
+    )
+      .populate({
+        path: 'comments.commentAuthor',
+        select: 'firstName lastName profilePicture userId',
+      })
+      .populate({
+        path: 'comments.mentions',
+        select: 'firstName lastName profilePicture',
+      });
+
+    let articleOwnerMentioned = false;
+
+    for (const mentionedProfile of mentionedProfiles) {
+      if (mentionedProfile.userId.toString() === issue.userId.toString()) {
+        articleOwnerMentioned = true;
+      }
+
+      const mentionNotification = new Notification({
+        user: mentionedProfile.userId,
+        type: 'mention',
+        issue: issue._id,
+        message: `${profile.firstName} mentioned you in a comment.`,
+      });
+      
+      await mentionNotification.save();
+
+      pusher.trigger('issue-channel', 'new-mention', {
+        mentionedUserId: mentionedProfile.userId,
+        issueId,
+        message: `You were mentioned in a comment by ${profile.firstName}.`,
+      });
+    }
+
+    if (!articleOwnerMentioned && issue.userId.toString() !== userId) {
+      const articleOwnerNotification = new Notification({
+        user: issue.userId,
+        type: 'comment',
+        issue: issue._id,
+        message: `${profile.firstName} commented on your issue.`,
+      });
+      await articleOwnerNotification.save();
+
+      pusher.trigger('issue-channel', 'new-comment', {
+        issueId,
+        userId,
+        message: `User ${profile.firstName} commented on your issue.`,
+      });
+    }
+
+    res.status(200).json({ message: 'Comment added successfully.', issue });
+  } catch (error) {
+    console.error('Error commenting on article:', error);
+    res.status(500).json({ message: 'An error occurred while commenting on the article.' });
+  }
+};
+
+
+
+
+export const updateCommentIssue = async (req, res) => {
+  try {
+    const { issueId, commentId } = req.params;
+    const { newText } = req.body;
+
+    // Find the article and the comment to edit
+    const issue = await Issue.findById(issueId);
+    if (!issue) {
+      return res.status(404).json({ message: "issue not found" });
+    }
+
+    const comment = issue.comments.id(commentId);
+    if (!comment) {
+      return res.status(404).json({ message: "Comment not found" });
+    }
+
+    // Update the comment text
+    comment.text = newText;
+
+    // Save the updated article
+    const updatedIssue = await issue.save();
+
+    res.status(200).json({ message: "Comment edited successfully", updatedIssue });
+  } catch (error) {
+    console.error('Error editing comment:', error);
+    res.status(500).json({ message: 'An error occurred while editing the comment' });
+  }
+};
+
+
+
+
+
+export const deleteCommentIssue = async (req, res) => {
+  try {
+    const { issueId, commentId } = req.params;
+
+    // Find the article and remove the comment from the comments array
+    const issue = await Issue.findByIdAndUpdate(
+      issueId,
+      { $pull: { comments: { _id: commentId } } },
+      { new: true }
+    );
+
+    res.status(200).json({ message: 'Comment deleted successfully.', issue });
+  } catch (error) {
+    console.error('Error deleting comment:', error);
+    res.status(500).json({ message: 'An error occurred while deleting the comment.' });
+  }
+};
+
+
+
+
+
+export const deleteSharedIssue = async (req, res) => {
+  try {
+    const { userId, issueId } = req.params;
+
+    // Find the user's profile
+    const profile = await Profile.findOne({ userId });
+    if (!profile) {
+      return res.status(404).json({ message: 'User profile not found' });
+    }
+
+    // Remove the article reference from the sharedArticles array
+    profile.sharedIssues.pull(issueId);
+    await profile.save();
+
+    res.status(200).json({ message: 'Shared issue removed successfully.' });
+  } catch (error) {
+    console.error('Error deleting shared article:', error);
+    res.status(500).json({ message: 'An error occurred while deleting the shared article.' });
+  }
+};
+
+
+
+
+
+// Share an Issue
+export const shareIssue = async (req, res) => {
+  try {
+    const { issueId } = req.params;
+    const userId = req.userId; // Assuming you get the userId from the authenticated user
+
+    // Check if the article exists
+    const issue = await Issue.findById(issueId);
+    if (!issue) {
+      return res.status(404).json({ message: 'issue not found' });
+    }
+
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+    // Create a new share record (assuming you have a Share schema)
+    const share = new Share({ user: userId, issue: issueId });
+    await share.save();
+
+    if (issue.userId.toString() !== userId) {
+      // Create notification only if the article is not liked by its owner
+      const notification = new Notification({
+        user: issue.userId,
+        type: 'share',
+        issue: issue._id,
+        message: `${user.firstName} ${user.lastName} shared your issue.`,
+      });
+    
+      await notification.save();
+    
+      // Emit socket event to the article owner
+      // io.to(issue.userId.toString()).emit('notification', notification,{ issueId, userId });
+      pusher.trigger('issue-channel', 'share-issue', {
+        issueId,
+        userId,
+        message: `User ${userId} shared issue ${issueId}.`,
+      });
+    
+    }
+
+    // Update the article's share count
+    const updatedIssue = await Issue.findByIdAndUpdate(issueId, { $inc: { shares: 1 } }, { new: true });
+
+    // Check if the user's profile exists
+    const profile = await Profile.findOne({ userId: userId }); // Use userId field correctly
+    if (!profile) {
+      return res.status(404).json({ message: 'User profile not found' });
+    }
+
+    // Update the user's profile to include the shared article
+    profile.sharedIssues.addToSet(issueId); // Add articleId to sharedArticles array
+    const updatedProfile = await profile.save();
+
+    res.status(200).json({ message: 'Issue shared successfully.', sharedIssue: updatedIssue, updatedProfile });
+  } catch (error) {
+    console.error('Error sharing article:', error);
+    res.status(500).json({ message: 'An error occurred while sharing the article.' });
+  }
+};
+
+
+
+
+
+
 
 
 

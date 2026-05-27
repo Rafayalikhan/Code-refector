@@ -15,6 +15,12 @@ const jobApiSchema = new Schema({
   job_apply_link: String,
 }, { timestamps: true });
 
+jobApiSchema.index({ job_title: 1 });
+jobApiSchema.index({ job_city: 1 });
+jobApiSchema.index({ job_country: 1 });
+jobApiSchema.index({ job_posted_at_datetime_utc: -1 }); // Latest first
+jobApiSchema.index({ job_title: 1, job_city: 1, job_country: 1 }); // Compound search
+
 export const JobApi = mongoose.model('JobApi', jobApiSchema);
 
 

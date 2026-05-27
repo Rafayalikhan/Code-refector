@@ -75,5 +75,8 @@ const ProfileSchema = new Schema ({
       },
     });
 
+
+ProfileSchema.index({ userId: 1 }, { unique: true }); // Most queried field
+ProfileSchema.index({ firstName: 1, lastName: 1 });
     export const Profile = mongoose.model('Profile', ProfileSchema);
 

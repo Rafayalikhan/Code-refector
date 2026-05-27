@@ -84,4 +84,10 @@ const IssueSchema = new Schema({
 });
 
 
+IssueSchema.index({ userId: 1 });
+IssueSchema.index({ createdAt: -1 });
+IssueSchema.index({ userId: 1, createdAt: -1 });
+
+
+
 export const Issue = mongoose.model('Issue', IssueSchema);

@@ -88,6 +88,8 @@ const LearnSchema = new Schema({
     }
 
 });
-
+LearnSchema.index({ userId: 1 });
+LearnSchema.index({ createdAt: -1 });
+LearnSchema.index({ userId: 1, createdAt: -1 });
 
 export const Learn = mongoose.model('Learn', LearnSchema);

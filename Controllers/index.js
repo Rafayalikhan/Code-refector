@@ -12,9 +12,13 @@ import {createUserProfile,
 }from '../Controllers/UserController.js';
 import {auth} from '../middleware/auth.js'
 import passport from '../middleware/linkedInAuth.js';
+import { loginLimiter, generalLimiter, registerLimiter } from '../config/rateLimiter.js';
 
 const router = Router();
+// Testing ke liye alag limiter banao
 
+router.post('/register-user',registerLimiter,Signup);
+router.post('/login-user',loginLimiter,SignIn);
 
 
 // Add LinkedIn routes
@@ -35,8 +39,7 @@ router.post('/linkedin/create-user', createLinkedinUser);
 
 
 router.post('/logout-user',logOut);
-router.post('/register-user',Signup);
-router.post('/login-user',SignIn);
+
 
 
 // routes/profile.js

@@ -99,5 +99,8 @@ const JobSchema = new Schema({
 
 });
 
+JobSchema.index({ userId: 1 });
+JobSchema.index({ createdAt: -1 });
+JobSchema.index({ userId: 1, createdAt: -1 });
 
 export const Job = mongoose.model('Job', JobSchema);

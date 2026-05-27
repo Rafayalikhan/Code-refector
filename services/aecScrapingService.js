@@ -24,6 +24,11 @@ class AECScrapingService {
         url: 'https://www.gensler.com/projects/all',
         enabled: true
       },
+      {
+        name: 'foster',
+        url: 'https://www.fosterandpartners.com/projects',
+        enabled: true
+      }
     ];
   }
 
@@ -340,6 +345,10 @@ class AECScrapingService {
         switch (website.name) {
           case 'gensler':
             projects = await this.scrapeGensler();
+            break;
+          case 'foster':
+            const { fosterScraper } = await import('./fosterScraper.js');
+            projects = await fosterScraper.scrapeFosterProjects();
             break;
           // Add other scrapers
           default:
