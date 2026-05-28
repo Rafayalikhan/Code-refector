@@ -8,8 +8,8 @@ const createTransporter = () => {
     port: 587,
     secure: false,
     auth: {
-      user: 'rafay.burraq@gmail.com',
-      pass: 'vqinqhvyrujhppxk'
+      user: process.env.GMAIL_USER,
+      pass: process.env.GMAIL_PASS
     },
     tls: {
       rejectUnauthorized: false

@@ -1,44 +1,44 @@
 import jwt from "jsonwebtoken"
-const SECRET_KEY = "SECRET";
+// const SECRET_KEY = process.env.JWT_SECRET;
 
 export const auth = async (req, res, next) => {
-    try {
-      // Check if Authorization header exists
-      if (!req.headers.authorization) {
-        return res.status(401).json({ message: "Authorization header missing" });
-      }
-  
-      // Extract token (handle both "Bearer <token>" and raw token)
-      const authHeader = req.headers.authorization;
-      const token = authHeader.startsWith('Bearer ') 
-        ? authHeader.split(' ')[1] 
-        : authHeader;
-  
-      if (!token) {
-        return res.status(401).json({ message: "No token provided" });
-      }
-  
-      // Verify token
-      const decoded = jwt.verify(token, SECRET_KEY);
-      req.userId = decoded.id; // Make sure your JWT payload has 'id'
-      
-      next();
-    } catch (error) {
-      console.error("JWT Verification Error:", error.message);
-      
-      if (error.name === 'JsonWebTokenError') {
-        return res.status(401).json({ 
-          message: "Invalid token",
-          error: error.message 
-        });
-      }
-      
-      return res.status(500).json({ 
-        message: "Authentication failed",
-        error: error.message 
+  try {
+    // Check if Authorization header exists
+    if (!req.headers.authorization) {
+      return res.status(401).json({ message: "Authorization header missing" });
+    }
+
+    // Extract token (handle both "Bearer <token>" and raw token)
+    const authHeader = req.headers.authorization;
+    const token = authHeader.startsWith('Bearer ')
+      ? authHeader.split(' ')[1]
+      : authHeader;
+
+    if (!token) {
+      return res.status(401).json({ message: "No token provided" });
+    }
+
+    // Verify token
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    req.userId = decoded.id; // Make sure your JWT payload has 'id'
+
+    next();
+  } catch (error) {
+    console.error("JWT Verification Error:", error.message);
+
+    if (error.name === 'JsonWebTokenError') {
+      return res.status(401).json({
+        message: "Invalid token",
+        error: error.message
       });
     }
-  };
+
+    return res.status(500).json({
+      message: "Authentication failed",
+      error: error.message
+    });
+  }
+};
 
 
 // export const auth = async(req,res,next)=>{
@@ -46,7 +46,7 @@ export const auth = async (req, res, next) => {
 // let token = req.headers.authorization;
 
 // if(token){
-//     token = token.split(" ")[1]; 
+//     token = token.split(" ")[1];
 //      let user = jwt.verify(token,SECRET_KEY,);
 //      req.userId = user.id;
 // }

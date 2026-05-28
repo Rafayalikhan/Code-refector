@@ -7,25 +7,22 @@
   "scripts": {
     "start": "node index.js",
     "dev": "nodemon index.js",
-    
-    
-     "test": "jest --coverage --runInBand",          
-    "test:watch": "jest --watchAll" 
+    "test": "jest --coverage --runInBand",
+    "test:watch": "jest --watchAll"
   },
-
-"jest": {
-  "testEnvironment": "node",
-  "coverageDirectory": "coverage",
-  "testMatch": ["**/__tests__/**/*.test.js"],
-  "transform": {
-    "^.+\\.js$": "babel-jest"
-  },
-  "transformIgnorePatterns": [],
+  "jest": {
+    "testEnvironment": "node",
+    "coverageDirectory": "coverage",
+    "testMatch": [
+      "**/__tests__/**/*.test.js"
+    ],
+    "transform": {
+      "^.+\\.js$": "babel-jest"
+    },
+    "transformIgnorePatterns": [],
     "forceExit": true,
-  "testTimeout": 30000
-  
-},
-
+    "testTimeout": 30000
+  },
   "author": "",
   "license": "ISC",
   "dependencies": {
@@ -34,13 +31,17 @@
     "body-parser": "^1.20.2",
     "cheerio": "^1.0.0-rc.10",
     "cloudinary": "^1.41.3",
+    "compression": "^1.8.1",
     "cors": "^2.8.5",
     "crypto-js": "^4.2.0",
     "debug": "4.3.5",
-    "dotenv": "^16.0.3",
+    "dotenv": "^16.6.1",
     "express": "4.19.2",
+    "express-mongo-sanitize": "^2.2.0",
     "express-rate-limit": "^8.3.2",
     "express-session": "^1.17.3",
+    "helmet": "^7.2.0",
+    "hpp": "^0.2.3",
     "jsonwebtoken": "^9.0.0",
     "mongoose": "^7.2.0",
     "morgan": "^1.10.0",

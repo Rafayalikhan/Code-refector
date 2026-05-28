@@ -1,5 +1,15 @@
-node_modules
-# testing
-coverage
+node_modules/
+coverage/
+dist/
+build/
+vercel.json
 .env
-__test__
+.env.*
+debug_*
+tmp-*
+logs/
+*.log
+
+.DS_Store
+.vscode/
+.idea/

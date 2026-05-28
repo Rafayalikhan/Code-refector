@@ -1,7 +1,7 @@
 import { User } from "../Models/userModel.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-const SECRET_KEY = "SECRET";
+const SECRET_KEY = process.env.JWT_SECRET;
 import { Profile } from "../Models/userprofile.js";
 import crypto from 'crypto';
 import nodemailer from 'nodemailer'
@@ -18,25 +18,25 @@ import redisClient from '../config/redis.js';
 export const linkedinToken = async (req, res) => {
   try {
     const { code, redirect_uri, state } = req.body;
-    
+
     // Exchange code for access token with LinkedIn
     const tokenResponse = await axios.post('https://www.linkedin.com/oauth/v2/accessToken', null, {
       params: {
         grant_type: 'authorization_code',
         code,
         redirect_uri,
-        client_id: "78wp5tgmqcpdlc",
-        client_secret: "WPL_AP1.CRuOmRS7taxeaOdp.OafIpQ==",
+        client_id: process.env.LINKEDIN_CLIENT_ID,
+        client_secret: process.env.LINKEDIN_CLIENT_SECRET,
       },
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded',
       },
     });
-    
+
     if (!tokenResponse.data.access_token) {
       return res.status(400).json({ message: 'Failed to obtain access token' });
     }
-    
+
     // Return the access token
     res.status(200).json({
       access_token: tokenResponse.data.access_token,
@@ -52,33 +52,33 @@ export const linkedinToken = async (req, res) => {
 export const linkedinProfile = async (req, res) => {
   try {
     const accessToken = req.headers.authorization.split(' ')[1];
-    
+
     // Fetch user profile data from LinkedIn API
     const profileResponse = await axios.get('https://api.linkedin.com/v2/me', {
       headers: {
         Authorization: `Bearer ${accessToken}`,
       },
     });
-    
+
     // Fetch email address from LinkedIn API
     const emailResponse = await axios.get('https://api.linkedin.com/v2/emailAddress?q=members&projection=(elements*(handle~))', {
       headers: {
         Authorization: `Bearer ${accessToken}`,
       },
     });
-    
+
     const linkedinId = profileResponse.data.id;
     const firstName = profileResponse.data.localizedFirstName;
     const lastName = profileResponse.data.localizedLastName;
     const email = emailResponse.data.elements[0]['handle~'].emailAddress;
-    
+
     // Find or create user
     let existUser = await User.findOne({ linkedinId });
-    
+
     if (!existUser) {
       // Try to find by email as well
       existUser = await User.findOne({ email });
-      
+
       if (existUser) {
         // Update existing user with LinkedIn ID
         existUser.linkedinId = linkedinId;
@@ -93,7 +93,7 @@ export const linkedinProfile = async (req, res) => {
           displayName: `${firstName} ${lastName}`,
           accessToken,
         });
-        
+
         // Create profile for new user
         await Profile.create({
           userId: existUser._id,
@@ -106,10 +106,10 @@ export const linkedinProfile = async (req, res) => {
       existUser.accessToken = accessToken;
       await existUser.save();
     }
-    
+
     // Generate JWT token
     const token = jwt.sign({ email: existUser.email, id: existUser._id }, SECRET_KEY);
-    
+
     // Return user data with token
     res.status(200).json({
       success: true,
@@ -131,14 +131,14 @@ export const linkedinProfile = async (req, res) => {
 export const createLinkedinUser = async (req, res) => {
   try {
     const { linkedinId, email, firstName, lastName, displayName } = req.body;
-    
+
     // Find or create user
     let user = await User.findOne({ linkedinId });
-    
+
     if (!user) {
       // Try to find by email
       user = await User.findOne({ email });
-      
+
       if (user) {
         // Update existing user
         user.linkedinId = linkedinId;
@@ -153,7 +153,7 @@ export const createLinkedinUser = async (req, res) => {
           linkedinId,
           displayName: displayName || `${firstName} ${lastName}`,
         });
-        
+
         // Create profile for new user
         await Profile.create({
           userId: user._id,
@@ -162,10 +162,10 @@ export const createLinkedinUser = async (req, res) => {
         });
       }
     }
-    
+
     // Generate JWT token
     const token = jwt.sign({ email: user.email, id: user._id }, SECRET_KEY);
-    
+
     // Return user data with token
     res.status(200).json({
       success: true,
@@ -207,8 +207,8 @@ export const linkedinCallback = async (req, res) => {
 
 
 
-     
-           // Sign Up Function Start //
+
+// Sign Up Function Start //
 export const Signup = async (req, res, next) => {
   try {
     const { firstName, lastName, email, password } = req.body;
@@ -218,7 +218,7 @@ export const Signup = async (req, res, next) => {
     // Step 1: Email validation
     const emailValidation = isValidEmail(email);
     if (!emailValidation.isValid) {
-      return res.status(400).json({ 
+      return res.status(400).json({
         success: false,
         message: emailValidation.reason || 'Invalid email address'
       });
@@ -227,9 +227,9 @@ export const Signup = async (req, res, next) => {
     // Step 2: Check if user already exists
     const existingUser = await User.findOne({ email: email.toLowerCase() });
     if (existingUser) {
-      return res.status(400).json({ 
+      return res.status(400).json({
         success: false,
-        message: "User already exists with this email" 
+        message: "User already exists with this email"
       });
     }
 
@@ -292,7 +292,7 @@ export const Signup = async (req, res, next) => {
 
 // Logout api call//
 
-export const logOut = async(req,res)=>{
+export const logOut = async (req, res) => {
 
   res.cookie('jwt', '', {
     httpOnly: true,
@@ -305,9 +305,9 @@ export const logOut = async(req,res)=>{
 }
 
 
-  
- // Sign In Function Start //
- export const SignIn = async (req, res, next) => {
+
+// Sign In Function Start //
+export const SignIn = async (req, res, next) => {
   try {
     const { email, password } = req.body;
     console.log('🔍 SignIn called:', email);
@@ -446,22 +446,22 @@ export const logOut = async(req,res)=>{
 
 //     // 👇 Pehle Redis mein dekho
 //     const cachedUser = await redisClient.get(`user:${email}`);
-    
+
 //     if(cachedUser) {
 //        console.log('✅ Redis Cache HIT — MongoDB skip!');  // 👈
 //         const userData = JSON.parse(cachedUser);
 //         const matchePassword = await bcrypt.compare(password, userData.password);
-        
+
 //         if(!matchePassword) {
 //             return res.status(404).json({message: "invalid credentials"});
 //         }
-        
+
 //         const token = jwt.sign(
 //             {email: userData.email, id: userData._id}, 
 //             SECRET_KEY,
 //             {expiresIn: '7d'}
 //         );
-        
+
 //         return res.status(200).json({ success: true, existUser: userData, token });
 //     }
 //     else{
@@ -502,11 +502,11 @@ export const logOut = async(req,res)=>{
 // export const SignIn = async(req, res, next)=>{
 
 //   const {email,password} = req.body;
-  
+
 //   // checking if user is not exist//
-  
+
 //   const existUser = await User.findOne({email:email,});
-  
+
 //   if(!existUser){
 //       return res.status(404).json({message:"user not found"});
 
@@ -545,22 +545,22 @@ export const getProfileByUserId = async (req, res) => {
 
   try {
     const userProfile = await Profile.findOne({ userId })
-    .populate({
-      path: 'sharedArticles',
-      populate: { path: 'author', select: 'firstName lastName profilePicture' }
-    })
-    .populate({
-      path: 'sharedIssues',
-      populate: { path: 'author', select: 'firstName lastName profilePicture' }
-    })
-    .populate({
-      path: 'sharedJobs',
-      populate: { path: 'author', select: 'firstName lastName profilePicture' }
-    })
-    .populate({
-      path: 'sharedLearns',
-      populate: { path: 'author', select: 'firstName lastName profilePicture' }
-    });
+      .populate({
+        path: 'sharedArticles',
+        populate: { path: 'author', select: 'firstName lastName profilePicture' }
+      })
+      .populate({
+        path: 'sharedIssues',
+        populate: { path: 'author', select: 'firstName lastName profilePicture' }
+      })
+      .populate({
+        path: 'sharedJobs',
+        populate: { path: 'author', select: 'firstName lastName profilePicture' }
+      })
+      .populate({
+        path: 'sharedLearns',
+        populate: { path: 'author', select: 'firstName lastName profilePicture' }
+      });
 
     if (!userProfile) {
       return res.status(404).json({ message: 'Profile not found' });
@@ -638,24 +638,24 @@ export const getAllProfiles = async (req, res) => {
 
 export const createUserProfile = async (req, res) => {
   try {
-    const { userId, designation, company, location, experience, education ,firstName,lastName} = req.body;
+    const { userId, designation, company, location, experience, education, firstName, lastName } = req.body;
 
 
-const profile = new Profile({
-  userId:req.userId,
-  firstName:firstName,
-  lastName:lastName,
-  location:location,
-  designation:designation,
-  experience:experience,
-  education:education,
-  company:company
+    const profile = new Profile({
+      userId: req.userId,
+      firstName: firstName,
+      lastName: lastName,
+      location: location,
+      designation: designation,
+      experience: experience,
+      education: education,
+      company: company
 
-})
+    })
 
-await profile.save();
+    await profile.save();
 
-   
+
 
     res.status(200).json({ message: 'User profile created/updated', profile });
   } catch (error) {
@@ -724,7 +724,7 @@ export const changePassword = async (req, res) => {
   try {
     const user = await User.findById(userId);
     if (!user) return res.status(404).json({ message: 'User not found' });
-  console.log(user.password)
+    console.log(user.password)
     // Check if old password matches
     const isMatch = await bcrypt.compare(oldPassword, user.password);
     if (!isMatch) return res.status(400).json({ message: 'Incorrect current password' });
@@ -744,11 +744,11 @@ export const changePassword = async (req, res) => {
 
 
 const transporter = nodemailer.createTransport({
-  host: "sandbox.smtp.mailtrap.io",
-  port: 2525,
+  host: process.env.MAILTRAP_HOST || "sandbox.smtp.mailtrap.io",
+  port: parseInt(process.env.MAILTRAP_PORT || "2525", 10),
   auth: {
-    user: "28dd11685e37e7",
-    pass: "e501c0cc633f3f"
+    user: process.env.MAILTRAP_USER,
+    pass: process.env.MAILTRAP_PASS
   }
 });
 
@@ -756,7 +756,7 @@ const transporter = nodemailer.createTransport({
 
 
 
-const resend = new Resend('re_CD2UZ1p2_3zs51dtx3PH64jdJ2rg7MZQK'); // Set your Resend API key in environment variables
+// const resend = new Resend(process.env.RESEND_API_KEY); // Set your Resend API key in environment variables
 
 // Create the submitFeedback function
 export const submitFeedback = async (req, res) => {
@@ -769,16 +769,16 @@ export const submitFeedback = async (req, res) => {
     await feedback.save();
 
     // Set up the email data
-    (async function() {
+    (async function () {
       try {
         const data = await resend.emails.send({
           from: 'Acme <onboarding@resend.dev>',
           to: ['delivered@resend.dev'],
           subject: 'Hello World',
           text: `New feedback received from user ID: ${userId}\n\nFeedback: ${feedbackText}\nRating: ${rating}/5`,
-        
+
         });
-    
+
         console.log(data);
       } catch (error) {
         console.error(error);
@@ -798,7 +798,7 @@ export const submitFeedback = async (req, res) => {
 
 
 
-export const resetPassword = async(req,res)=>{
+export const resetPassword = async (req, res) => {
 
 
   try {
@@ -845,17 +845,17 @@ export const resetPassword = async(req,res)=>{
   }
 
 }
-  
-
-  
 
 
-export const setPassword =  async(req,res)=>{
 
 
-   try {
-    const {newPassword } = req.body;
-    const {token} = req.params
+
+export const setPassword = async (req, res) => {
+
+
+  try {
+    const { newPassword } = req.body;
+    const { token } = req.params
 
     // Find the user by reset token and check if it's still valid
     const user = await User.findOne({
@@ -867,9 +867,9 @@ export const setPassword =  async(req,res)=>{
       return res.status(404).json({ error: 'Invalid or expired token' });
     }
 
-     // Hash the new password
-     const salt = await bcrypt.genSalt(10);
-     const hashedPassword = await bcrypt.hash(newPassword, salt);
+    // Hash the new password
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(newPassword, salt);
 
     // Update user's password and reset token fields
     user.password = hashedPassword;

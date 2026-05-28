@@ -2,9 +2,9 @@
 import { v2 as cloudinary } from 'cloudinary';
 
 cloudinary.config({
-  cloud_name: "dfyobf5lg",// Your Cloudinary Cloud Name
-  api_key: "886265715692118",       // Your Cloudinary API Key
-  api_secret: "X79SBPgQ-vRSq29BXQrC1x19FlY", // Your Cloudinary API Secret
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
 export default cloudinary;
