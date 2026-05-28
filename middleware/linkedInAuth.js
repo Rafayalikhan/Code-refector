@@ -98,12 +98,12 @@
 // //   passport.use(
 // //   new LinkedInStrategy(
 // //     {
-// //       clientID: '786qjd4hbvjdov' ,
-// //       clientSecret:'WPL_AP1.yn3cBc7FHReVqXtj.dYTxcA==',
+// //       clientID: process.env.LINKEDIN_CLIENT_ID,
+// //       clientSecret: process.env.LINKEDIN_CLIENT_SECRET,
 // //       callbackURL: 'http://localhost:5000/auth/linkedin/callback',
 // //       scope: ['openid','email', 'profile'],
 // //       state: true,
-// //       accessToken: 'AQU9x7K1QT4HhWtEil2947-gfzDLni36VEhxbGdHSI-q-bUPZSKM7drbxdFhdXQ7WbR8doQlDnkh7FHLjqahKcOfAab9NblOhKmfYAEJr1WfBUBQFVKwJvr7Dcn_lJEgeDQxWpC2HeR2SAIdS60sLkE3-PdmCB6pXfG9i3wZ9s614nkbDa6n3WS-cH0jFDD0xhqH8P8yw_b_VLoEMiAq8SWnjrkCkDk1PrMcB4xxHsmqg3udw5HS9O5cwOAZa-HIbLBGjzFA3TRen1DRYKEuSQjTtM029NlWBJZWabfmCz5APuO8RQXb5x-ZTNmWkoKEZybkVsu6DM1UFf8fS8njVX-Te9yBUA'
+// //       accessToken: process.env.LINKEDIN_ACCESS_TOKEN
 // //     },
 
 

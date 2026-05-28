@@ -93,8 +93,8 @@
 // //   passport.use(
 // //   new GoogleStrategy(
 // //     {
-// //       clientID: '458657353939-5kvfbtstgk4ljltrp3uqra2u25bo791k.apps.googleusercontent.com' ,
-// //       clientSecret:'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',
+// //       clientID: process.env.GOOGLE_CLIENT_ID,
+// //       clientSecret: process.env.GOOGLE_CLIENT_SECRET,
 // //       callbackURL: 'https://br-backend-server.vercel.app/auth/google/callback',
 // //     },
 // //     (accessToken, refreshToken, profile, done) => {

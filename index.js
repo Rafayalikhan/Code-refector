@@ -315,7 +315,7 @@ app.listen(process.env.PORT, () => {
 
 
 // app.get('/auth/linkedin', (req, res) => {
-//   const clientID = '786qjd4hbvjdov';
+//   const clientID = process.env.LINKEDIN_CLIENT_ID;
 //   const redirectUri = 'https://br-backend-server.vercel.app/auth/linkedin/callback';
 //   const scope = 'openid email profile'; // OpenID and basic profile scopes
 //   // const state = Math.random().toString(36).substring(7); // CSRF protection
@@ -332,8 +332,8 @@ app.listen(process.env.PORT, () => {
 // // app.get('/auth/linkedin/callback', async (req, res) => {
 // //   try {
 // //     const code = req.query.code;
-// //     const clientID = '78wp5tgmqcpdlc';
-// //     const clientSecret = 'WPL_AP1.CRuOmRS7taxeaOdp.OafIpQ==';
+// //     const clientID = process.env.LINKEDIN_CLIENT_ID;
+// //     const clientSecret = process.env.LINKEDIN_CLIENT_SECRET;
 // //     const redirectUri = 'https://bimrely-frontend-nextjs.vercel.app/api/auth/callback/linkedin';
 
 // //     // Exchange code for access token
